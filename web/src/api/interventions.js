@@ -15,3 +15,7 @@ export const interventionListQuery = (params) =>
 export async function createIntervention(payload) {
   return (await request('/interventions', { method: 'POST', body: payload })).data;
 }
+
+export async function deleteIntervention(id) {
+  await request(`/interventions/${id}`, { method: 'DELETE' });
+}
