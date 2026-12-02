@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { studentListQuery } from '../../api/students.js';
 import { counselorsQuery } from '../../api/users.js';
@@ -36,6 +37,12 @@ export function StudentsPage() {
   });
 
   const meta = data?.meta;
+  const lastPage = meta?.totalPages;
+  const pageOutOfRange = Boolean(meta) && !isPlaceholderData && meta.page > lastPage;
+
+  useEffect(() => {
+    if (pageOutOfRange) update({ page: lastPage > 1 ? lastPage : '' }, { replace: true });
+  }, [pageOutOfRange, lastPage, update]);
 
   return (
     <>

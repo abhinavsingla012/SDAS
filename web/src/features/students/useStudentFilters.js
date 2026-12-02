@@ -18,7 +18,7 @@ export function useStudentFilters() {
   };
 
   const update = useCallback(
-    (changes) => {
+    (changes, { replace = 'q' in changes } = {}) => {
       setSearchParams(
         (previous) => {
           const next = new URLSearchParams(previous);
@@ -29,7 +29,7 @@ export function useStudentFilters() {
           if (!('page' in changes)) next.delete('page');
           return next;
         },
-        { replace: 'q' in changes }
+        { replace }
       );
     },
     [setSearchParams]
