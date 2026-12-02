@@ -12,6 +12,15 @@ export class ApiError extends Error {
   }
 }
 
+export function withQuery(path, params = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') query.set(key, value);
+  }
+  const search = query.toString();
+  return search ? `${path}?${search}` : path;
+}
+
 export function setAccessToken(token) {
   accessToken = token;
 }

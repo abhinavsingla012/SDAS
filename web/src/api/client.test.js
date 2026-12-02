@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { onSessionExpired, request, setAccessToken } from './client.js';
+import { onSessionExpired, request, setAccessToken, withQuery } from './client.js';
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -73,4 +73,11 @@ test('unauthenticated requests surface the server error without refreshing', asy
     'Incorrect email or password'
   );
   expect(fetchMock).toHaveBeenCalledOnce();
+});
+
+test('withQuery drops empty values and encodes the rest', () => {
+  expect(withQuery('/students', { search: 'a&b', riskLevel: '', area: undefined, page: 2 })).toBe(
+    '/students?search=a%26b&page=2'
+  );
+  expect(withQuery('/students', {})).toBe('/students');
 });
