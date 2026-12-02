@@ -52,6 +52,6 @@ export const restrictTo = (...roles) => {
   };
 };
 
-export const generateToken = (id) => {
-  return jwt.sign({ id }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+export const generateToken = (id, expiresIn = JWT_EXPIRES_IN) => {
+  return jwt.sign({ id }, JWT_SECRET, { expiresIn });
 };
