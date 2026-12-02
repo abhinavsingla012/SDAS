@@ -402,6 +402,45 @@ test('staff list reports each counselor roster size and high-risk count', async 
   assert.equal(byName['Priya Singh'].password, undefined);
 });
 
+test('notifications can only be read by their recipient and reject malformed ids', async () => {
+  const [rahul, priya] = await Promise.all([User.findOne({ id: 2 }), User.findOne({ id: 3 })]);
+  const [rahulsNote] = await Notification.insertMany([
+    { recipient: rahul._id, type: 'SYSTEM', title: 'For Rahul', message: 'First' },
+    { recipient: rahul._id, type: 'SYSTEM', title: 'For Rahul', message: 'Second' },
+    { recipient: priya._id, type: 'SYSTEM', title: 'For Priya', message: 'Only' },
+  ]);
+  const rahulToken = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const priyaToken = await login('priya@sdas.com', TEST_COUNSELOR_PASSWORD);
+
+  const malformed = await request(app)
+    .patch('/api/v1/notifications/not-an-id/read')
+    .set('Authorization', `Bearer ${rahulToken}`);
+  assert.equal(malformed.status, 400);
+
+  const someoneElses = await request(app)
+    .patch(`/api/v1/notifications/${rahulsNote._id}/read`)
+    .set('Authorization', `Bearer ${priyaToken}`);
+  assert.equal(someoneElses.status, 404);
+
+  const own = await request(app)
+    .patch(`/api/v1/notifications/${rahulsNote._id}/read`)
+    .set('Authorization', `Bearer ${rahulToken}`);
+  assert.equal(own.status, 200);
+  assert.equal(own.body.data.isRead, true);
+
+  const readAll = await request(app)
+    .patch('/api/v1/notifications/read-all')
+    .set('Authorization', `Bearer ${rahulToken}`);
+  assert.equal(readAll.status, 200);
+
+  const list = await request(app).get('/api/v1/notifications').set('Authorization', `Bearer ${rahulToken}`);
+  assert.equal(list.body.unreadCount, 0);
+  assert.equal(list.body.data.length, 2);
+
+  const priyaList = await request(app).get('/api/v1/notifications').set('Authorization', `Bearer ${priyaToken}`);
+  assert.equal(priyaList.body.unreadCount, 1);
+});
+
 test('search treats regex characters literally', async () => {
   const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
 
