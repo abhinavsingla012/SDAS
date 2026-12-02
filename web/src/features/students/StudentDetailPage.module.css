@@ -177,14 +177,6 @@
   font-weight: 600;
 }
 
-.formError {
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-risk-high-soft);
-  color: var(--color-risk-high);
-  font-size: var(--text-sm);
-}
-
 .divider {
   border: none;
   border-top: 1px solid var(--color-border);

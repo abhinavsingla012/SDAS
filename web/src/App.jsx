@@ -7,6 +7,8 @@ import { LandingPage } from './features/landing/LandingPage.jsx';
 import { LoginPage } from './features/login/LoginPage.jsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.jsx';
 import { StudentsPage } from './features/students/StudentsPage.jsx';
+import { InterventionsPage } from './features/interventions/InterventionsPage.jsx';
+import { CounselorsPage } from './features/counselors/CounselorsPage.jsx';
 import { NotFoundPage } from './features/NotFoundPage.jsx';
 
 const StudentDetailPage = lazy(() =>
@@ -30,6 +32,10 @@ export function App() {
               </Suspense>
             }
           />
+          <Route path="/interventions" element={<InterventionsPage />} />
+          <Route element={<RequireAuth role="admin" />}>
+            <Route path="/counselors" element={<CounselorsPage />} />
+          </Route>
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />

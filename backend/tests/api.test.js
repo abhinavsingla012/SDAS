@@ -357,6 +357,51 @@ test('intervention records the stored student name, not the one sent by the clie
   assert.match(adminNotification.message, /Anika Mishra/);
 });
 
+test('admin can list students without a counselor', async () => {
+  await Student.create({
+    id: 4,
+    name: 'Kabir Rao',
+    grade: 9,
+    attendance: 90,
+    gpa: 8,
+    area: 'urban',
+    gender: 'male',
+    economicStatus: 'high',
+    parentEducation: 'graduate',
+    distanceFromSchool: 2,
+    previousFailures: 0,
+    hasScholarship: false,
+  });
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+
+  const response = await request(app)
+    .get('/api/v1/students?assignedCounselorId=none')
+    .set('Authorization', `Bearer ${token}`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data.map((student) => student.id), [4]);
+
+  const invalid = await request(app)
+    .get('/api/v1/students?assignedCounselorId=nobody')
+    .set('Authorization', `Bearer ${token}`);
+  assert.equal(invalid.status, 400);
+});
+
+test('staff list reports each counselor roster size and high-risk count', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+
+  const response = await request(app)
+    .get('/api/v1/users/staff')
+    .set('Authorization', `Bearer ${token}`);
+
+  assert.equal(response.status, 200);
+  const byName = Object.fromEntries(response.body.data.map((counselor) => [counselor.name, counselor]));
+  assert.equal(byName['Rahul Sharma'].assignedCount, 2);
+  assert.equal(byName['Rahul Sharma'].highRiskCount, 1);
+  assert.equal(byName['Priya Singh'].assignedCount, 1);
+  assert.equal(byName['Priya Singh'].highRiskCount, 0);
+  assert.equal(byName['Priya Singh'].password, undefined);
+});
+
 test('search treats regex characters literally', async () => {
   const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
 

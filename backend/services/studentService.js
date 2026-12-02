@@ -116,7 +116,8 @@ export async function listStudents({ currentUser, query, apiMode = 'legacy' }) {
   if (query.area && query.area !== 'all') filters.area = String(query.area);
   if (query.economicStatus && query.economicStatus !== 'all') filters.economicStatus = String(query.economicStatus);
   if (query.riskLevel && query.riskLevel !== 'all') filters.riskLevel = String(query.riskLevel);
-  if (query.assignedCounselorId && query.assignedCounselorId !== 'all') filters.assignedCounselorId = Number(query.assignedCounselorId);
+  if (query.assignedCounselorId === 'none') filters.assignedCounselorId = null;
+  else if (query.assignedCounselorId && query.assignedCounselorId !== 'all') filters.assignedCounselorId = Number(query.assignedCounselorId);
   if (query.grade) filters.grade = Number(query.grade);
   if (query.search) filters.name = { $regex: escapeRegex(String(query.search)), $options: 'i' };
   if (query.attendanceMin || query.attendanceMax) {

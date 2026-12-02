@@ -9,6 +9,8 @@ import styles from './AppShell.module.css';
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/students', label: 'Students' },
+  { to: '/interventions', label: 'Interventions' },
+  { to: '/counselors', label: 'Counselors', role: 'admin' },
 ];
 
 export function AppShell() {

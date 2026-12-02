@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { studentKeys } from '../../api/students.js';
-import { assignCounselor } from '../../api/users.js';
+import { assignCounselor, userKeys } from '../../api/users.js';
 import { Button } from '../../design/components/Button.jsx';
 import { Field } from '../../design/components/Field.jsx';
+import { FormError } from '../../design/components/FormError.jsx';
 import styles from './StudentDetailPage.module.css';
 
 export function AssignCounselorForm({ student, counselors }) {
@@ -13,7 +14,11 @@ export function AssignCounselorForm({ student, counselors }) {
 
   const mutation = useMutation({
     mutationFn: assignCounselor,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: studentKeys.all }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: studentKeys.all }),
+        queryClient.invalidateQueries({ queryKey: userKeys.all }),
+      ]),
   });
 
   function handleSubmit(event) {
@@ -31,11 +36,7 @@ export function AssignCounselorForm({ student, counselors }) {
           </option>
         ))}
       </Field>
-      {mutation.error && (
-        <p role="alert" className={styles.formError}>
-          {mutation.error.message}
-        </p>
-      )}
+      <FormError error={mutation.error} />
       <div className={styles.formActions}>
         <Button type="submit" variant="secondary" disabled={mutation.isPending || selected === current}>
           {mutation.isPending ? 'Saving…' : 'Save assignment'}

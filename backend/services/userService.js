@@ -53,7 +53,26 @@ export async function createStaff({ currentUser, payload }) {
 }
 
 export async function listStaff() {
-  return User.find({ role: 'counselor' }).select('id name email').lean();
+  const [counselors, rosters] = await Promise.all([
+    User.find({ role: 'counselor' }).select('-_id id name email').sort({ name: 1 }).lean(),
+    Student.aggregate([
+      { $match: { assignedCounselorId: { $ne: null } } },
+      {
+        $group: {
+          _id: '$assignedCounselorId',
+          assignedCount: { $sum: 1 },
+          highRiskCount: { $sum: { $cond: [{ $eq: ['$riskLevel', 'high'] }, 1, 0] } },
+        },
+      },
+    ]),
+  ]);
+
+  const rosterById = new Map(rosters.map((roster) => [roster._id, roster]));
+  return counselors.map((counselor) => ({
+    ...counselor,
+    assignedCount: rosterById.get(counselor.id)?.assignedCount ?? 0,
+    highRiskCount: rosterById.get(counselor.id)?.highRiskCount ?? 0,
+  }));
 }
 
 export async function assignStudentToCounselor({ currentUser, studentId, counselorId, io }) {
