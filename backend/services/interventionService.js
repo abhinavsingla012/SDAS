@@ -76,7 +76,7 @@ export async function createIntervention({ currentUser, payload, io }) {
   const interventionPayload = newIntervention.toJSON();
 
   // Notify Admins
-  const admins = await User.find({ role: 'admin' }).select('_id id').lean();
+  const admins = await User.find({ role: 'admin', _id: { $ne: currentUser?._id } }).select('_id id').lean();
   const adminNotifications = await Notification.insertMany(
     admins.map((admin) => ({
       recipient: admin._id,

@@ -21,6 +21,8 @@ export function withQuery(path, params = {}) {
   return search ? `${path}?${search}` : path;
 }
 
+export const getAccessToken = () => accessToken;
+
 export function setAccessToken(token) {
   accessToken = token;
 }
@@ -64,14 +66,9 @@ export function refreshSession() {
   return pendingRefresh;
 }
 
-export async function request(path, options = {}) {
-  const response = await send(path, options);
-  if (response.status !== 401 || options.auth === false) {
-    return parse(response);
-  }
-
+export async function renewSession() {
   try {
-    await refreshSession();
+    return await refreshSession();
   } catch (error) {
     if (error.status === 401) {
       accessToken = null;
@@ -79,5 +76,14 @@ export async function request(path, options = {}) {
     }
     throw error;
   }
+}
+
+export async function request(path, options = {}) {
+  const response = await send(path, options);
+  if (response.status !== 401 || options.auth === false) {
+    return parse(response);
+  }
+
+  await renewSession();
   return parse(await send(path, options));
 }

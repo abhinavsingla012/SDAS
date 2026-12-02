@@ -1,7 +1,10 @@
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from '../auth/AuthContext.js';
 import { Button } from '../design/components/Button.jsx';
+import { Toaster } from '../design/components/Toaster.jsx';
 import { cx } from '../design/cx.js';
+import { NotificationBell } from '../features/notifications/NotificationBell.jsx';
+import { useRealtime } from '../realtime/useRealtime.js';
 import { Brand } from './Brand.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 import styles from './AppShell.module.css';
@@ -15,6 +18,7 @@ const NAV_ITEMS = [
 
 export function AppShell() {
   const { user, logout } = useAuth();
+  useRealtime(user.id);
 
   return (
     <div className={styles.shell}>
@@ -32,6 +36,7 @@ export function AppShell() {
             {user.name}
             <span className={styles.role}>{user.role}</span>
           </span>
+          <NotificationBell />
           <ThemeToggle />
           <Button variant="secondary" onClick={logout}>
             Sign out
@@ -41,6 +46,7 @@ export function AppShell() {
       <main className={styles.main}>
         <Outlet />
       </main>
+      <Toaster />
     </div>
   );
 }
