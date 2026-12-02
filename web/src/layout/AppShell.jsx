@@ -1,0 +1,41 @@
+import { NavLink, Outlet } from 'react-router';
+import { useAuth } from '../auth/AuthContext.js';
+import { Button } from '../design/components/Button.jsx';
+import { cx } from '../design/cx.js';
+import { Brand } from './Brand.jsx';
+import { ThemeToggle } from './ThemeToggle.jsx';
+import styles from './AppShell.module.css';
+
+const NAV_ITEMS = [{ to: '/dashboard', label: 'Dashboard' }];
+
+export function AppShell() {
+  const { user, logout } = useAuth();
+
+  return (
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <Brand to="/dashboard" />
+        <nav className={styles.nav} aria-label="Main">
+          {NAV_ITEMS.filter((item) => !item.role || item.role === user.role).map((item) => (
+            <NavLink key={item.to} to={item.to} className={({ isActive }) => cx(styles.navLink, isActive && styles.active)}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className={styles.actions}>
+          <span className={styles.user}>
+            {user.name}
+            <span className={styles.role}>{user.role}</span>
+          </span>
+          <ThemeToggle />
+          <Button variant="secondary" onClick={logout}>
+            Sign out
+          </Button>
+        </div>
+      </header>
+      <main className={styles.main}>
+        <Outlet />
+      </main>
+    </div>
+  );
+}
