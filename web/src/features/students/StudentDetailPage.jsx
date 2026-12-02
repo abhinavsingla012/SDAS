@@ -9,7 +9,10 @@ import { Card } from '../../design/components/Card.jsx';
 import { EmptyState } from '../../design/components/EmptyState.jsx';
 import { PageHeader } from '../../design/components/PageHeader.jsx';
 import { Spinner } from '../../design/components/Spinner.jsx';
+import { AssignCounselorForm } from './AssignCounselorForm.jsx';
 import { InterventionTimeline } from './InterventionTimeline.jsx';
+import { LogInterventionForm } from './LogInterventionForm.jsx';
+import { MetricsForm } from './MetricsForm.jsx';
 import { RiskTrendChart } from './RiskTrendChart.jsx';
 import { getGuidance } from './riskGuidance.js';
 import styles from './StudentDetailPage.module.css';
@@ -142,7 +145,17 @@ export function StudentDetailPage() {
             </dl>
           </Section>
 
+          {user.role === 'admin' && (
+            <Section title="Admin controls">
+              {counselors.data && <AssignCounselorForm key={s.assignedCounselorId ?? 'none'} student={s} counselors={counselors.data} />}
+              <hr className={styles.divider} />
+              <MetricsForm student={s} />
+            </Section>
+          )}
+
           <Section title="Interventions">
+            <LogInterventionForm studentId={s.id} suggestedType={guidance[0].type} />
+            <hr className={styles.divider} />
             {interventions.isPending && <Spinner label="Loading interventions" />}
             {interventions.error && <p className={styles.muted}>{interventions.error.message}</p>}
             {interventions.data?.data.length === 0 && <p className={styles.muted}>No interventions logged yet.</p>}
