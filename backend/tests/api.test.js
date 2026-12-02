@@ -17,6 +17,7 @@ const { Counter } = await import('../models/Counter.js');
 const { AuditLog } = await import('../models/AuditLog.js');
 const { Notification } = await import('../models/Notification.js');
 const { RiskSnapshot } = await import('../models/RiskSnapshot.js');
+const { RefreshToken } = await import('../models/RefreshToken.js');
 
 const app = createApp();
 app.set('io', {
@@ -39,6 +40,7 @@ async function seedFixtures() {
     AuditLog.deleteMany({}),
     Notification.deleteMany({}),
     RiskSnapshot.deleteMany({}),
+    RefreshToken.deleteMany({}),
   ]);
 
   await Counter.create({ key: 'interventionId', value: 0 });
@@ -132,7 +134,7 @@ async function login(email, password) {
     .send({ email, password });
 
   assert.equal(response.status, 200);
-  return response.body.data.token;
+  return response.body.data.accessToken;
 }
 
 before(async () => {
@@ -152,6 +154,7 @@ after(async () => {
     AuditLog.deleteMany({}),
     Notification.deleteMany({}),
     RiskSnapshot.deleteMany({}),
+    RefreshToken.deleteMany({}),
   ]);
   await disconnectDB();
 });
@@ -164,7 +167,7 @@ test('versioned login returns envelope and writes audit log', async () => {
   assert.equal(response.status, 200);
   assert.equal(response.body.status, 'success');
   assert.equal(response.body.data.user.name, 'Rahul Sharma');
-  assert.ok(response.body.data.token);
+  assert.ok(response.body.data.accessToken);
 
   const auditLog = await AuditLog.findOne({ action: 'AUTH_LOGIN_SUCCEEDED', actorId: 2 }).lean();
   assert.ok(auditLog);
