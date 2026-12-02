@@ -1,3 +1,7 @@
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET must be set in production');
+}
+
 export const appConfig = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 3000,
@@ -11,4 +15,5 @@ export const appConfig = {
   authRateLimitWindowMs: Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
   authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX) || 10,
   jsonLimit: process.env.JSON_LIMIT || '1mb',
+  trustProxy: Number(process.env.TRUST_PROXY) || 0,
 };
