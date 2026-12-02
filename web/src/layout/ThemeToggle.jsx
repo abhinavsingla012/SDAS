@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { Button } from '../design/components/Button.jsx';
+import { setTheme, useTheme } from '../design/theme.js';
 
 const icons = {
   dark: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />,
@@ -12,17 +12,10 @@ const icons = {
 };
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme);
-  const next = theme === 'dark' ? 'light' : 'dark';
-
-  function toggle() {
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem('theme', next);
-    setTheme(next);
-  }
+  const next = useTheme() === 'dark' ? 'light' : 'dark';
 
   return (
-    <Button variant="ghost" onClick={toggle} aria-label={`Switch to ${next} theme`}>
+    <Button variant="ghost" onClick={() => setTheme(next)} aria-label={`Switch to ${next} theme`}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         {icons[next]}
       </svg>
