@@ -4,6 +4,7 @@ import { AppShell } from './layout/AppShell.jsx';
 import { LandingPage } from './features/landing/LandingPage.jsx';
 import { LoginPage } from './features/login/LoginPage.jsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.jsx';
+import { StudentsPage } from './features/students/StudentsPage.jsx';
 import { NotFoundPage } from './features/NotFoundPage.jsx';
 
 export function App() {
@@ -14,6 +15,7 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/students" element={<StudentsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />

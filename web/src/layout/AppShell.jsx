@@ -6,7 +6,10 @@ import { Brand } from './Brand.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 import styles from './AppShell.module.css';
 
-const NAV_ITEMS = [{ to: '/dashboard', label: 'Dashboard' }];
+const NAV_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/students', label: 'Students' },
+];
 
 export function AppShell() {
   const { user, logout } = useAuth();
