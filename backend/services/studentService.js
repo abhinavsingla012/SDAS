@@ -105,10 +105,9 @@ export async function updateStudent({ currentUser, id, payload, io }) {
   return withRiskDetails(student.toJSON());
 }
 
-export async function listStudents({ currentUser, query, apiMode = 'legacy' }) {
+export async function listStudents({ currentUser, query }) {
   const filters = {};
   const options = parseListOptions(query, STUDENT_SORT_FIELDS, 'id');
-  const shouldDisablePagination = apiMode === 'legacy' && !query.page && !query.limit;
 
   if (currentUser?.role === 'counselor') {
     filters.assignedCounselor = currentUser._id;
@@ -134,8 +133,8 @@ export async function listStudents({ currentUser, query, apiMode = 'legacy' }) {
   const [items, total] = await Promise.all([
     Student.find(filters)
       .sort(options.sort)
-      .skip(shouldDisablePagination ? 0 : options.skip)
-      .limit(shouldDisablePagination ? 1000 : options.limit)
+      .skip(options.skip)
+      .limit(options.limit)
       .lean(),
     Student.countDocuments(filters),
   ]);

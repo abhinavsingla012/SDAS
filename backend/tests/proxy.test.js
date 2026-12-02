@@ -7,7 +7,6 @@ process.env.MONGODB_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:2
 process.env.JWT_SECRET = 'test_secret_key';
 process.env.TRUST_PROXY = '1';
 process.env.AUTH_RATE_LIMIT_MAX = '2';
-process.env.DEBUG_CLIENT_IP = '1';
 process.env.CLIENT_IP_HEADER = 'cf-connecting-ip';
 
 const { connectDB, disconnectDB } = await import('../utils/db.js');
@@ -52,12 +51,4 @@ test('the client IP header keys the limit, whichever proxies the request passed 
   assert.deepEqual(statuses, [401, 401, 429]);
 
   assert.equal((await failedLogin('10.0.0.1', { 'CF-Connecting-IP': '192.0.2.11' })).status, 401);
-});
-
-test('the client-ip diagnostic reports the address the rate limiter keys on', async () => {
-  const response = await request(app).get('/api/v1/debug/client-ip').set('X-Forwarded-For', '1.1.1.1, 198.51.100.9');
-
-  assert.equal(response.status, 200);
-  assert.equal(response.body.ip, '198.51.100.9');
-  assert.equal(response.body.forwardedFor, '1.1.1.1, 198.51.100.9');
 });

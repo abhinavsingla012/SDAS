@@ -31,21 +31,12 @@ export async function assignStudent(req, res, next) {
       io: req.app.get('io'),
     });
 
-    if (req.apiMode === 'versioned') {
-      return sendSuccess(req, res, {
-        data: {
-          previousCounselorId: result.previousCounselorId,
-          student: result.student,
-        },
-        message: 'assignment updated successfully',
-      });
-    }
-
-    return res.status(200).json({
-      status: 'success',
-      message: 'Assignment updated successfully',
-      previousCounselorId: result.previousCounselorId,
-      student: result.student,
+    return sendSuccess(req, res, {
+      data: {
+        previousCounselorId: result.previousCounselorId,
+        student: result.student,
+      },
+      message: 'assignment updated successfully',
     });
   } catch (error) {
     next(error);

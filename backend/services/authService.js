@@ -72,11 +72,6 @@ async function revokeFamily(familyId, now) {
   await RefreshToken.updateMany({ familyId, revokedAt: null }, { revokedAt: now });
 }
 
-export async function loginUser(credentials) {
-  const user = await authenticate(credentials);
-  return { token: generateToken(user.id), user: publicUser(user) };
-}
-
 export async function startSession(credentials) {
   const user = await authenticate(credentials);
   return buildSession(user, await issueRefreshToken(user.id));

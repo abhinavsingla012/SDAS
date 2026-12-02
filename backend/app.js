@@ -2,7 +2,7 @@ import './config/env.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import authRoutes, { legacyAuthRoutes } from './routes/authRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import studentRoutes from './routes/studentRoutes.js';
 import interventionRoutes from './routes/interventionRoutes.js';
@@ -57,13 +57,6 @@ function makeQueryWritable(req, _res, next) {
   next();
 }
 
-function setApiMode(mode) {
-  return (req, _res, next) => {
-    req.apiMode = mode;
-    next();
-  };
-}
-
 export function createApp() {
   const app = express();
   if (appConfig.trustProxy) {
@@ -75,40 +68,13 @@ export function createApp() {
   app.use(express.json({ limit: appConfig.jsonLimit }));
   app.use(makeQueryWritable);
 
-  app.use('/api/v1/auth', setApiMode('versioned'), authRoutes);
-  app.use('/api/auth', setApiMode('legacy'), legacyAuthRoutes);
-
-  app.use('/api/v1/users', setApiMode('versioned'), userRoutes);
-  app.use('/api/users', setApiMode('legacy'), userRoutes);
-
-  app.use('/api/v1/students', setApiMode('versioned'), studentRoutes);
-  app.use('/api/students', setApiMode('legacy'), studentRoutes);
-
-  app.use('/api/v1/interventions', setApiMode('versioned'), interventionRoutes);
-  app.use('/api/interventions', setApiMode('legacy'), interventionRoutes);
-
-  app.use('/api/v1/audit-logs', setApiMode('versioned'), auditLogRoutes);
-  app.use('/api/audit-logs', setApiMode('legacy'), auditLogRoutes);
-
-  app.use('/api/v1/notifications', setApiMode('versioned'), notificationRoutes);
-  app.use('/api/notifications', setApiMode('legacy'), notificationRoutes);
-
-  app.use('/api/v1/analytics', setApiMode('versioned'), analyticsRoutes);
-
-  if (appConfig.debugClientIp) {
-    app.get('/api/v1/debug/client-ip', (req, res) => {
-      res.json({
-        ip: req.ip,
-        ips: req.ips,
-        socket: req.socket.remoteAddress,
-        forwardedFor: req.get('x-forwarded-for') ?? null,
-        cfConnectingIp: req.get('cf-connecting-ip') ?? null,
-        trueClientIp: req.get('true-client-ip') ?? null,
-        realIp: req.get('x-real-ip') ?? null,
-        instance: process.env.RENDER_INSTANCE_ID ?? null,
-      });
-    });
-  }
+  app.use('/api/v1/auth', authRoutes);
+  app.use('/api/v1/users', userRoutes);
+  app.use('/api/v1/students', studentRoutes);
+  app.use('/api/v1/interventions', interventionRoutes);
+  app.use('/api/v1/audit-logs', auditLogRoutes);
+  app.use('/api/v1/notifications', notificationRoutes);
+  app.use('/api/v1/analytics', analyticsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
