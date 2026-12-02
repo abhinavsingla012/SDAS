@@ -55,6 +55,11 @@
   --color-risk-low-soft: rgba(15, 123, 56, 0.08);
 
   --shadow-card: 0 16px 50px rgba(23, 40, 57, 0.08);
+
+  /* One-hue ordinal ramp for charts, checked for colour-vision deficiency. Badges keep the status colours. */
+  --chart-risk-high: #8f1a12;
+  --chart-risk-medium: #c94a36;
+  --chart-risk-low: #e5917f;
 }
 
 [data-theme='dark'] {
@@ -83,4 +88,8 @@
   --color-risk-low-soft: rgba(111, 251, 190, 0.1);
 
   --shadow-card: 0 20px 60px rgba(0, 0, 0, 0.28);
+
+  --chart-risk-high: #ffab9e;
+  --chart-risk-medium: #e06a58;
+  --chart-risk-low: #9a3a30;
 }
