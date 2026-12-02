@@ -1,0 +1,21 @@
+import { matchedData } from 'express-validator';
+import { getOverview, simulateAttendanceGain } from '../services/analyticsService.js';
+import { sendSuccess } from '../utils/response.js';
+
+export async function overview(req, res, next) {
+  try {
+    const data = await getOverview({ currentUser: req.user, query: matchedData(req) });
+    sendSuccess(req, res, { data, message: 'analytics overview' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function attendanceSimulation(req, res, next) {
+  try {
+    const data = await simulateAttendanceGain({ currentUser: req.user, query: matchedData(req) });
+    sendSuccess(req, res, { data, message: 'attendance simulation' });
+  } catch (error) {
+    next(error);
+  }
+}

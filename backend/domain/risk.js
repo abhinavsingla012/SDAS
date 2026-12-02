@@ -37,6 +37,14 @@ export function getRiskLevel(score) {
   return 'low';
 }
 
+export const RISK_FACTOR_LABELS = {
+  attendance: 'Attendance below 75%',
+  academics: 'GPA below 6.5',
+  economic: 'Low family income',
+  commute: 'Commute over 15 km',
+  history: 'Failed a previous year',
+};
+
 export function getRiskFactors(student) {
   const factors = [];
 
