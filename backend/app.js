@@ -95,6 +95,21 @@ export function createApp() {
 
   app.use('/api/v1/analytics', setApiMode('versioned'), analyticsRoutes);
 
+  if (appConfig.debugClientIp) {
+    app.get('/api/v1/debug/client-ip', (req, res) => {
+      res.json({
+        ip: req.ip,
+        ips: req.ips,
+        socket: req.socket.remoteAddress,
+        forwardedFor: req.get('x-forwarded-for') ?? null,
+        cfConnectingIp: req.get('cf-connecting-ip') ?? null,
+        trueClientIp: req.get('true-client-ip') ?? null,
+        realIp: req.get('x-real-ip') ?? null,
+        instance: process.env.RENDER_INSTANCE_ID ?? null,
+      });
+    });
+  }
+
   app.use(notFoundHandler);
   app.use(errorHandler);
 

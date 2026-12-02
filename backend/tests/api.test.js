@@ -633,3 +633,9 @@ test('no duplicate risk alert when a student is already high risk', async () => 
   const alerts = await Notification.countDocuments({ type: 'RISK_ALERT', 'data.studentId': 1 });
   assert.equal(alerts, 0);
 });
+
+test('the client-ip diagnostic is off unless enabled', async () => {
+  const response = await request(app).get('/api/v1/debug/client-ip');
+
+  assert.equal(response.status, 404);
+});
