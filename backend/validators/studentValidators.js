@@ -8,7 +8,10 @@ export const listStudentsValidator = [
   query('area').optional().isString().trim(),
   query('economicStatus').optional().isString().trim(),
   query('riskLevel').optional().isIn(['all', 'low', 'medium', 'high']).withMessage('riskLevel must be low, medium or high'),
-  query('assignedCounselorId').optional().isInt({ min: 1 }).withMessage('assignedCounselorId must be a positive integer'),
+  query('assignedCounselorId')
+    .optional()
+    .custom((value) => value === 'none' || /^[1-9]\d*$/.test(value))
+    .withMessage('assignedCounselorId must be a positive integer or "none"'),
   query('grade').optional().isInt({ min: 1 }).withMessage('grade must be a positive integer'),
   query('attendanceMin').optional().isFloat({ min: 0, max: 100 }).withMessage('attendanceMin must be between 0 and 100'),
   query('attendanceMax').optional().isFloat({ min: 0, max: 100 }).withMessage('attendanceMax must be between 0 and 100'),
