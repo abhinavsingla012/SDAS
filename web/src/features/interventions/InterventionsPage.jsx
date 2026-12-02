@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import { deleteIntervention, interventionKeys, interventionListQuery } from '../../api/interventions.js';
@@ -33,6 +33,22 @@ export function InterventionsPage() {
     ...interventionListQuery({ type, page, limit: PAGE_SIZE, sort: '-date' }),
     placeholderData: keepPreviousData,
   });
+
+  const lastPage = data?.meta.totalPages;
+  const pageOutOfRange = Boolean(data) && !isPlaceholderData && page > lastPage;
+
+  useEffect(() => {
+    if (!pageOutOfRange) return;
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (lastPage > 1) next.set('page', lastPage);
+        else next.delete('page');
+        return next;
+      },
+      { replace: true }
+    );
+  }, [pageOutOfRange, lastPage, setSearchParams]);
 
   const removal = useMutation({
     mutationFn: deleteIntervention,

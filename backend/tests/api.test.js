@@ -402,6 +402,86 @@ test('staff list reports each counselor roster size and high-risk count', async 
   assert.equal(byName['Priya Singh'].password, undefined);
 });
 
+test('analytics overview aggregates risk across the cohort', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const response = await request(app).get('/api/v1/analytics/overview').set('Authorization', `Bearer ${token}`);
+
+  assert.equal(response.status, 200);
+  const { totals, byArea, byGrade, byEconomicStatus, riskFactors } = response.body.data;
+  assert.deepEqual(totals, {
+    students: 3,
+    high: 1,
+    medium: 2,
+    low: 0,
+    unassigned: 0,
+    avgRiskScore: 63,
+    avgAttendance: 60,
+    avgGpa: 5.2,
+  });
+  assert.deepEqual(byArea.map((row) => [row.area, row.students, row.high]), [
+    ['rural', 1, 0],
+    ['semi-urban', 1, 0],
+    ['urban', 1, 1],
+  ]);
+  assert.deepEqual(byGrade.map((row) => row.grade), [8, 10, 11]);
+  assert.deepEqual(byEconomicStatus.map((row) => [row.economicStatus, row.students]), [
+    ['low', 2],
+    ['mid', 1],
+  ]);
+  assert.deepEqual(
+    riskFactors.map((factor) => [factor.key, factor.students, factor.share]),
+    [
+      ['attendance', 1, 100],
+      ['academics', 1, 100],
+      ['economic', 1, 100],
+      ['history', 1, 100],
+      ['commute', 0, 0],
+    ]
+  );
+});
+
+test('analytics are scoped to a counselor and honour filters', async () => {
+  const token = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const get = (query) =>
+    request(app).get('/api/v1/analytics/overview').query(query).set('Authorization', `Bearer ${token}`);
+
+  const all = await get({});
+  assert.equal(all.body.data.totals.students, 2);
+  assert.equal(all.body.data.totals.high, 1);
+
+  const byGrade = await get({ grade: '11' });
+  assert.equal(byGrade.body.data.totals.students, 1);
+
+  const otherCounselors = await get({ area: 'rural' });
+  assert.equal(otherCounselors.body.data.totals.students, 0);
+  assert.equal(otherCounselors.body.data.totals.avgRiskScore, null);
+
+  const invalid = await get({ area: 'mars' });
+  assert.equal(invalid.status, 400);
+});
+
+test('attendance simulation rescores students with improved attendance', async () => {
+  const adminToken = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const rahulToken = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const simulate = (token, gain) =>
+    request(app)
+      .get('/api/v1/analytics/attendance-simulation')
+      .query(gain === undefined ? {} : { gain })
+      .set('Authorization', `Bearer ${token}`);
+
+  const admin = await simulate(adminToken, 20);
+  assert.equal(admin.status, 200);
+  assert.deepEqual(admin.body.data.before, { high: 1, medium: 2, low: 0, avgRiskScore: 63 });
+  assert.deepEqual(admin.body.data.after, { high: 1, medium: 1, low: 1, avgRiskScore: 45 });
+
+  const rahul = await simulate(rahulToken, 35);
+  assert.equal(rahul.body.data.students, 2);
+  assert.deepEqual(rahul.body.data.after, { high: 0, medium: 1, low: 1, avgRiskScore: 44 });
+
+  assert.equal((await simulate(adminToken)).status, 400);
+  assert.equal((await simulate(adminToken, 0)).status, 400);
+});
+
 test('an admin is not notified about an intervention they logged themselves', async () => {
   const otherAdmin = await User.create({
     id: 9,
@@ -456,6 +536,17 @@ test('notifications can only be read by their recipient and reject malformed ids
 
   const priyaList = await request(app).get('/api/v1/notifications').set('Authorization', `Bearer ${priyaToken}`);
   assert.equal(priyaList.body.unreadCount, 1);
+});
+
+test('query sanitizers apply, so a padded search still matches', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const response = await request(app)
+    .get('/api/v1/students')
+    .query({ search: '  Anika ' })
+    .set('Authorization', `Bearer ${token}`);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data.map((student) => student.name), ['Anika Mishra']);
 });
 
 test('search treats regex characters literally', async () => {

@@ -22,7 +22,8 @@ export function parseListOptions(query, allowedSortFields, defaultSort = '-creat
     }
   }
 
-  return { page, limit, skip, sort };
+  // _id breaks ties, so records with equal sort values keep one order across pages.
+  return { page, limit, skip, sort: `${sort} _id` };
 }
 
 export function buildPaginationMeta(total, { page, limit }) {
