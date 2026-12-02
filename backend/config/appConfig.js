@@ -16,5 +16,6 @@ export const appConfig = {
   authRateLimitMax: Number(process.env.AUTH_RATE_LIMIT_MAX) || 10,
   jsonLimit: process.env.JSON_LIMIT || '1mb',
   trustProxy: Number(process.env.TRUST_PROXY) || 0,
+  clientIpHeader: process.env.CLIENT_IP_HEADER || '',
   debugClientIp: process.env.DEBUG_CLIENT_IP === '1',
 };
