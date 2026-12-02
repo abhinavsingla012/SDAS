@@ -46,6 +46,8 @@ userSchema.pre('save', async function () {
 
 userSchema.set('toJSON', {
   transform: (_doc, ret) => {
+    delete ret._id;
+    delete ret.password;
     return ret;
   },
 });

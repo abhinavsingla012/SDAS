@@ -9,7 +9,6 @@ import studentRoutes from './routes/studentRoutes.js';
 import interventionRoutes from './routes/interventionRoutes.js';
 import auditLogRoutes from './routes/auditLogRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
-import { protect } from './middleware/authMiddleware.js';
 import { errorHandler } from './middleware/errorMiddleware.js';
 import { notFoundHandler } from './middleware/notFoundMiddleware.js';
 import { appConfig } from './config/appConfig.js';
@@ -83,11 +82,11 @@ export function createApp() {
   app.use('/api/v1/users', setApiMode('versioned'), userRoutes);
   app.use('/api/users', setApiMode('legacy'), userRoutes);
 
-  app.use('/api/v1/students', setApiMode('versioned'), protect, studentRoutes);
-  app.use('/api/students', setApiMode('legacy'), protect, studentRoutes);
+  app.use('/api/v1/students', setApiMode('versioned'), studentRoutes);
+  app.use('/api/students', setApiMode('legacy'), studentRoutes);
 
-  app.use('/api/v1/interventions', setApiMode('versioned'), protect, interventionRoutes);
-  app.use('/api/interventions', setApiMode('legacy'), protect, interventionRoutes);
+  app.use('/api/v1/interventions', setApiMode('versioned'), interventionRoutes);
+  app.use('/api/interventions', setApiMode('legacy'), interventionRoutes);
 
   app.use('/api/v1/audit-logs', setApiMode('versioned'), auditLogRoutes);
   app.use('/api/audit-logs', setApiMode('legacy'), auditLogRoutes);

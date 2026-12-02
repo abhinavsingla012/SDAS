@@ -1,31 +1,33 @@
-import {
-  calculateRiskScore,
-  getRiskStatus,
-  getRiskFactors,
-  calculateDropoutProbability,
-  generateRiskTrend
-} from '../utils/riskCalculator.js';
 import { handleUnauthorized } from './authSession.js';
 import { API_BASE_URL } from '../config/api.js';
 
 const API_BASE = API_BASE_URL;
 
-// ── Enrich a raw student object with computed risk data ──
+// ── Risk is computed by the API; expose its level under the existing `status` name ──
 export function enrichStudent(student) {
-  const riskScore  = calculateRiskScore(student);
-  const status     = getRiskStatus(riskScore);
-  const riskFactors = getRiskFactors(student);
-  const dropoutProbability = calculateDropoutProbability(riskScore);
-  const riskTrend  = generateRiskTrend(riskScore);
-
   return {
     ...student,
-    riskScore,
-    status,
-    riskFactors,
-    dropoutProbability,
-    riskTrend
+    status: student.riskLevel,
   };
+}
+
+const MONTH_FORMAT = new Intl.DateTimeFormat('en-IN', { month: 'short', year: '2-digit' });
+
+// ── Fetch stored risk snapshots for the trend chart ──
+export async function getRiskHistory(id) {
+  const token = localStorage.getItem('token');
+  const res = await fetch(`${API_BASE}/students/${id}/risk-history`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  });
+  if (handleUnauthorized(res)) {
+    throw new Error('Session expired. Please log in again.');
+  }
+  if (!res.ok) return [];
+  const history = await res.json();
+  return history.map(point => ({
+    month: MONTH_FORMAT.format(new Date(point.recordedAt)),
+    score: point.riskScore,
+  }));
 }
 
 // ── Fetch all students (enriched) ──
@@ -52,8 +54,8 @@ export async function getStudentById(id) {
     throw new Error('Session expired. Please log in again.');
   }
   if (!res.ok) return null;
-  const raw = await res.json();
-  return enrichStudent(raw);
+  const [raw, riskTrend] = await Promise.all([res.json(), getRiskHistory(id)]);
+  return { ...enrichStudent(raw), riskTrend };
 }
 
 // ── Update student metrics (Admin only) ──

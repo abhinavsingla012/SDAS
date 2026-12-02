@@ -1,4 +1,5 @@
 import { interventionPriorities } from '../utils/analyticsEngine.js';
+import { formatDate } from '../utils/formatDate.js';
 import { getAllStudents } from '../services/studentService.js';
 import { getAllInterventions, saveIntervention } from '../services/interventionService.js';
 
@@ -113,7 +114,7 @@ function buildHistoryHTML(interventions) {
         <article class="intervention-item intervention-item-detailed">
           <div class="intervention-header">
             <strong>${escapeHtml(intervention.studentName)}</strong>
-            <span class="intervention-date">${escapeHtml(intervention.date)}</span>
+            <span class="intervention-date">${escapeHtml(formatDate(intervention.date))}</span>
           </div>
           <span class="intervention-type-tag">${escapeHtml(TYPE_LABEL[intervention.type] || intervention.type)}</span>
           <p class="intervention-note">${escapeHtml(intervention.note)}</p>

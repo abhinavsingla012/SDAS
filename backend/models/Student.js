@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import './User.js';
+import { calculateRiskScore, getRiskLevel, RISK_LEVELS } from '../domain/risk.js';
 
 const { Schema } = mongoose;
 
@@ -81,12 +82,30 @@ const studentSchema = new Schema(
       type: Number,
       default: null,
     },
+    // Derived from the fields above on every validate. Stored so the API can
+    // filter, sort and aggregate by risk instead of computing it in the browser.
+    riskScore: {
+      type: Number,
+      min: 0,
+      max: 100,
+      index: true,
+    },
+    riskLevel: {
+      type: String,
+      enum: RISK_LEVELS,
+      index: true,
+    },
   },
   {
     versionKey: false,
     timestamps: true,
   }
 );
+
+studentSchema.pre('validate', function computeRisk() {
+  this.riskScore = calculateRiskScore(this);
+  this.riskLevel = getRiskLevel(this.riskScore);
+});
 
 studentSchema.set('toJSON', {
   transform: (_doc, ret) => {

@@ -53,9 +53,10 @@ const interventionSchema = new Schema(
       trim: true,
     },
     date: {
-      type: String,
+      type: Date,
       required: true,
-      trim: true,
+      default: Date.now,
+      index: true,
     },
   },
   {
