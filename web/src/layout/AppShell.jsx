@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/students', label: 'Students' },
   { to: '/interventions', label: 'Interventions' },
+  { to: '/analytics', label: 'Analytics' },
   { to: '/counselors', label: 'Counselors', role: 'admin' },
 ];
 

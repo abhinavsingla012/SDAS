@@ -9,6 +9,7 @@ import { DashboardPage } from './features/dashboard/DashboardPage.jsx';
 import { StudentsPage } from './features/students/StudentsPage.jsx';
 import { InterventionsPage } from './features/interventions/InterventionsPage.jsx';
 import { CounselorsPage } from './features/counselors/CounselorsPage.jsx';
+import { AnalyticsPage } from './features/analytics/AnalyticsPage.jsx';
 import { NotFoundPage } from './features/NotFoundPage.jsx';
 
 const StudentDetailPage = lazy(() =>
@@ -33,6 +34,7 @@ export function App() {
             }
           />
           <Route path="/interventions" element={<InterventionsPage />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
           <Route element={<RequireAuth role="admin" />}>
             <Route path="/counselors" element={<CounselorsPage />} />
           </Route>
