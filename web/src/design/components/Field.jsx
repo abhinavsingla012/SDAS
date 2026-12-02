@@ -1,14 +1,15 @@
 import { useId } from 'react';
+import { cx } from '../cx.js';
 import styles from './Field.module.css';
 
-export function Field({ label, ...inputProps }) {
+export function Field({ label, as: Control = 'input', hideLabel = false, className, ...controlProps }) {
   const id = useId();
   return (
-    <div className={styles.field}>
-      <label htmlFor={id} className={styles.label}>
+    <div className={cx(styles.field, className)}>
+      <label htmlFor={id} className={hideLabel ? 'visually-hidden' : styles.label}>
         {label}
       </label>
-      <input id={id} className={styles.input} {...inputProps} />
+      <Control id={id} className={cx(styles.control, styles[Control])} {...controlProps} />
     </div>
   );
 }
