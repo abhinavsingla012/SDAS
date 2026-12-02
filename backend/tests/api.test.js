@@ -330,6 +330,33 @@ test('intervention date is stored as a real date', async () => {
   assert.ok(stored.date instanceof Date);
 });
 
+test('intervention type must be one of the known types', async () => {
+  const token = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+
+  const response = await request(app)
+    .post('/api/v1/interventions')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ studentId: 1, type: 'home_visit', note: 'Visited the family to discuss attendance.' });
+
+  assert.equal(response.status, 400);
+  assert.equal(await Intervention.countDocuments(), 0);
+});
+
+test('intervention records the stored student name, not the one sent by the client', async () => {
+  const token = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+
+  const response = await request(app)
+    .post('/api/v1/interventions')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ studentId: 1, studentName: 'Someone Else', type: 'counselling', note: 'Discussed attendance and agreed on a weekly check-in.' });
+
+  assert.equal(response.status, 201);
+  assert.equal(response.body.data.studentName, 'Anika Mishra');
+
+  const adminNotification = await Notification.findOne({ type: 'INTERVENTION', 'data.studentId': 1 }).lean();
+  assert.match(adminNotification.message, /Anika Mishra/);
+});
+
 test('search treats regex characters literally', async () => {
   const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
 

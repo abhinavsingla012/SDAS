@@ -62,11 +62,11 @@ export async function createIntervention({ currentUser, payload, io }) {
   const newIntervention = await Intervention.create({
     student: student._id,
     studentId: parsedStudentId,
-    studentName: payload.studentName || student.name,
+    studentName: student.name,
     createdBy: currentUser?._id || null,
     createdById: currentUser?.id || null,
     createdByName: currentUser?.name || null,
-    type: payload.type.trim(),
+    type: payload.type,
     note: payload.note.trim(),
   });
 

@@ -5,6 +5,8 @@ import './User.js';
 
 const { Schema } = mongoose;
 
+export const INTERVENTION_TYPES = ['counselling', 'parent_meeting', 'academic_support', 'financial_aid', 'mentorship'];
+
 const interventionSchema = new Schema(
   {
     id: {
@@ -45,7 +47,7 @@ const interventionSchema = new Schema(
     type: {
       type: String,
       required: true,
-      trim: true,
+      enum: INTERVENTION_TYPES,
     },
     note: {
       type: String,
