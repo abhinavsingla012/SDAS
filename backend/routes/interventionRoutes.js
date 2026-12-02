@@ -4,6 +4,7 @@ import {
   postIntervention,
   removeIntervention,
 } from '../controllers/interventionController.js';
+import { protect } from '../middleware/authMiddleware.js';
 import { validateRequest } from '../middleware/validateRequest.js';
 import {
   createInterventionValidator,
@@ -12,6 +13,8 @@ import {
 } from '../validators/interventionValidators.js';
 
 const router = express.Router();
+
+router.use(protect);
 
 router.get('/', listInterventionsValidator, validateRequest, getInterventions);
 router.post('/', createInterventionValidator, validateRequest, postIntervention);

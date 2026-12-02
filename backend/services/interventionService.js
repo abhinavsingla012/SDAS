@@ -68,11 +68,6 @@ export async function createIntervention({ currentUser, payload, io }) {
     createdByName: currentUser?.name || null,
     type: payload.type.trim(),
     note: payload.note.trim(),
-    date: new Date().toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    }),
   });
 
   student.interventions.push(newIntervention._id);
@@ -81,21 +76,19 @@ export async function createIntervention({ currentUser, payload, io }) {
   const interventionPayload = newIntervention.toJSON();
 
   // Notify Admins
-  const admins = await User.find({ role: 'admin' });
-  const adminNotifications = await Promise.all(
-    admins.map((admin) =>
-      Notification.create({
-        recipient: admin._id,
-        sender: currentUser?._id || null,
-        type: 'INTERVENTION',
-        title: 'New Intervention Logged',
-        message: `${currentUser?.name || 'A counselor'} logged a ${interventionPayload.type} for ${interventionPayload.studentName}.`,
-        data: {
-          studentId: interventionPayload.studentId,
-          interventionId: interventionPayload.id,
-        },
-      })
-    )
+  const admins = await User.find({ role: 'admin' }).select('_id id').lean();
+  const adminNotifications = await Notification.insertMany(
+    admins.map((admin) => ({
+      recipient: admin._id,
+      sender: currentUser?._id || null,
+      type: 'INTERVENTION',
+      title: 'New Intervention Logged',
+      message: `${currentUser?.name || 'A counselor'} logged a ${interventionPayload.type} for ${interventionPayload.studentName}.`,
+      data: {
+        studentId: interventionPayload.studentId,
+        interventionId: interventionPayload.id,
+      },
+    }))
   );
 
   if (io) {
@@ -138,6 +131,23 @@ export async function createIntervention({ currentUser, payload, io }) {
 }
 
 export async function deleteIntervention({ currentUser, id }) {
+  const intervention = await Intervention.findOne({ id }).select('createdById').lean();
+  if (!intervention) {
+    throw new AppError('Intervention not found', 404);
+  }
+
+  // Admins can remove any record; counselors only the ones they wrote.
+  if (currentUser.role !== 'admin' && intervention.createdById !== currentUser.id) {
+    await logAuditEvent({
+      actor: currentUser,
+      action: 'INTERVENTION_DELETE_DENIED',
+      entityType: 'intervention',
+      entityId: id,
+      status: 'failure',
+    });
+    throw new AppError('You can only delete interventions you created', 403);
+  }
+
   const deleted = await Intervention.findOneAndDelete({ id });
   if (!deleted) {
     throw new AppError('Intervention not found', 404);

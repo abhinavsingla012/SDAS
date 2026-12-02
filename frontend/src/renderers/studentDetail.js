@@ -3,6 +3,7 @@ import { getDriverMatches } from '../utils/analyticsEngine.js';
 import { getStudentById, updateStudent } from '../services/studentService.js';
 import { getInterventionsForStudent, saveIntervention } from '../services/interventionService.js';
 import { API_BASE_URL } from '../config/api.js';
+import { formatDate } from '../utils/formatDate.js';
 
 const STUDENT_DETAIL_STATE_PREFIX = 'studentDetailPageState:';
 
@@ -80,7 +81,7 @@ function buildActionPlan(student, interventions) {
     drivers,
     lastAction:
       interventions[0]
-        ? `${TYPE_LABEL[interventions[0].type] || interventions[0].type} recorded on ${interventions[0].date}.`
+        ? `${TYPE_LABEL[interventions[0].type] || interventions[0].type} recorded on ${formatDate(interventions[0].date)}.`
         : 'No intervention recorded yet for this student.',
     nextStep: actionPlan[0],
     recommendedTypes: Array.from(
@@ -107,7 +108,7 @@ function buildInterventionTimeline(interventions) {
         <article class="intervention-item intervention-item-detailed">
           <div class="intervention-header">
             <strong>${escapeHtml(TYPE_LABEL[intervention.type] || intervention.type)}</strong>
-            <span class="intervention-date">${escapeHtml(intervention.date)}</span>
+            <span class="intervention-date">${escapeHtml(formatDate(intervention.date))}</span>
           </div>
           <span class="intervention-type-tag">${escapeHtml(intervention.studentName)}</span>
           <p class="intervention-note">${escapeHtml(intervention.note)}</p>
@@ -146,7 +147,7 @@ function buildRecommendedOptions(student, actionPlan) {
 
 function renderTrendChart(student) {
   const canvas = document.getElementById('trendChart');
-  if (!canvas || !student.riskTrend) return;
+  if (!canvas || !student.riskTrend?.length) return;
 
   const color =
     student.status === 'high'

@@ -35,3 +35,10 @@ export function buildPaginationMeta(total, { page, limit }) {
     hasPreviousPage: page > 1,
   };
 }
+
+// User input must never be used as a raw regex: characters like ( * + would
+// change the pattern, and nested quantifiers can make MongoDB backtrack for
+// a very long time (ReDoS).
+export function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}

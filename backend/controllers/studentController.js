@@ -1,4 +1,4 @@
-import { getStudentById, listStudents, updateStudent } from '../services/studentService.js';
+import { getRiskHistory, getStudentById, listStudents, updateStudent } from '../services/studentService.js';
 import { sendSuccess } from '../utils/response.js';
 
 export async function patchStudent(req, res, next) {
@@ -32,6 +32,15 @@ export async function getStudent(req, res, next) {
   try {
     const student = await getStudentById({ currentUser: req.user, id: Number(req.params.id) });
     return sendSuccess(req, res, { data: student, message: 'student fetched' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getStudentRiskHistory(req, res, next) {
+  try {
+    const history = await getRiskHistory({ currentUser: req.user, id: Number(req.params.id) });
+    return sendSuccess(req, res, { data: history, message: 'risk history fetched' });
   } catch (error) {
     next(error);
   }

@@ -5,6 +5,9 @@ import { Student } from './models/Student.js';
 import { Intervention } from './models/Intervention.js';
 import { Counter } from './models/Counter.js';
 import { AuditLog } from './models/AuditLog.js';
+import { Notification } from './models/Notification.js';
+import { RiskSnapshot } from './models/RiskSnapshot.js';
+import { calculateRiskScore, getRiskLevel } from './domain/risk.js';
 
 const FIRST_NAMES = [
   'Aarav', 'Vivaan', 'Aditya', 'Vihaan', 'Arjun', 'Sai', 'Reyansh', 'Krishna',
@@ -128,17 +131,7 @@ function assignCounselors(students) {
 }
 
 function buildInterventions(students) {
-  const highRiskStudents = students.filter((student) => {
-    let score = 0;
-    if (student.attendance < 60) score += 35;
-    else if (student.attendance < 75) score += 20;
-    if (student.gpa < 5.0) score += 25;
-    else if (student.gpa < 6.5) score += 15;
-    if (student.economicStatus === 'low') score += 15;
-    if (student.distanceFromSchool > 20) score += 10;
-    score += Math.min(student.previousFailures * 4, 10);
-    return score >= 50;
-  });
+  const highRiskStudents = students.filter((student) => calculateRiskScore(student) >= 50);
 
   return highRiskStudents.slice(0, 25).map((student, index) => ({
     id: index + 1,
@@ -147,12 +140,45 @@ function buildInterventions(students) {
     createdById: student.assignedCounselorId || 1,
     type: pick(TYPES),
     note: pick(NOTES),
-    date: new Date(2025, rand(0, 11), rand(1, 28)).toLocaleDateString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    }),
+    date: new Date(2026, rand(0, 10), rand(1, 28)),
   }));
+}
+
+const HISTORY_MONTHS = 6;
+
+// Walks backwards from each student's current metrics to build a plausible
+// monthly history. It is synthetic seed data, but it is stored once, so the
+// trend chart is stable and reflects real snapshots after any later update.
+function buildRiskHistory(createdStudents) {
+  const now = new Date();
+  const snapshots = [];
+
+  for (const student of createdStudents) {
+    let { attendance, gpa } = student;
+    const points = [];
+
+    for (let monthsAgo = 0; monthsAgo < HISTORY_MONTHS; monthsAgo += 1) {
+      const metrics = { ...student.toObject(), attendance, gpa };
+      const riskScore = calculateRiskScore(metrics);
+      points.push({
+        student: student._id,
+        studentId: student.id,
+        riskScore,
+        riskLevel: getRiskLevel(riskScore),
+        attendance,
+        gpa,
+        reason: 'seed',
+        recordedAt: new Date(now.getFullYear(), now.getMonth() - monthsAgo, 1),
+      });
+
+      attendance = Math.max(35, Math.min(100, attendance + rand(-4, 7)));
+      gpa = Math.max(3, Math.min(10, Number((gpa + rand(-3, 5) / 10).toFixed(1))));
+    }
+
+    snapshots.push(...points.reverse());
+  }
+
+  return snapshots;
 }
 
 async function seedDatabase() {
@@ -168,6 +194,8 @@ async function seedDatabase() {
     Student.deleteMany({}),
     Intervention.deleteMany({}),
     AuditLog.deleteMany({}),
+    Notification.deleteMany({}),
+    RiskSnapshot.deleteMany({}),
   ]);
 
   const createdUsers = await User.insertMany(users);
@@ -215,8 +243,11 @@ async function seedDatabase() {
     await Student.bulkWrite(studentUpdates);
   }
 
+  const createdSnapshots = await RiskSnapshot.insertMany(buildRiskHistory(createdStudents));
+
   console.log(
-    `Seeded ${createdUsers.length} users, ${createdStudents.length} students, and ${createdInterventions.length} interventions.`
+    `Seeded ${createdUsers.length} users, ${createdStudents.length} students, ` +
+      `${createdInterventions.length} interventions and ${createdSnapshots.length} risk snapshots.`
   );
 }
 

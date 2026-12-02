@@ -69,18 +69,3 @@ export function calculateDropoutProbability(riskScore) {
 
   return Math.round(probability * 100);
 }
-
-
-// ── Risk Trend ──
-export function generateRiskTrend(baseRisk) {
-  const months = ["Jan","Feb","Mar","Apr","May","Jun"];
-
-  let current = baseRisk - Math.floor(Math.random() * 15);
-
-  return months.map(month => {
-    current += Math.floor(Math.random() * 8 - 2);
-    current = Math.max(10, Math.min(100, current));
-
-    return { month, score: current };
-  });
-}

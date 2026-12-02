@@ -23,3 +23,8 @@ dist-ssr
 *.sln
 *.sw?
 .superdesign
+
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example

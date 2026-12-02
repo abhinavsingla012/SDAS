@@ -4,7 +4,7 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 
 process.env.NODE_ENV = 'test';
-process.env.MONGODB_URI = 'mongodb://127.0.0.1:27017/sdas_backend_test';
+process.env.MONGODB_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/sdas_backend_test';
 process.env.JWT_SECRET = 'test_secret_key';
 process.env.FRONTEND_ORIGIN = '*';
 
@@ -16,6 +16,7 @@ const { Intervention } = await import('../models/Intervention.js');
 const { Counter } = await import('../models/Counter.js');
 const { AuditLog } = await import('../models/AuditLog.js');
 const { Notification } = await import('../models/Notification.js');
+const { RiskSnapshot } = await import('../models/RiskSnapshot.js');
 
 const app = createApp();
 app.set('io', {
@@ -37,6 +38,7 @@ async function seedFixtures() {
     Intervention.deleteMany({}),
     AuditLog.deleteMany({}),
     Notification.deleteMany({}),
+    RiskSnapshot.deleteMany({}),
   ]);
 
   await Counter.create({ key: 'interventionId', value: 0 });
@@ -149,6 +151,7 @@ after(async () => {
     Intervention.deleteMany({}),
     AuditLog.deleteMany({}),
     Notification.deleteMany({}),
+    RiskSnapshot.deleteMany({}),
   ]);
   await disconnectDB();
 });
@@ -278,4 +281,133 @@ test('admin metric update creates risk alert notification for assigned counselor
 
   assert.equal(notificationsResponse.status, 200);
   assert.ok(notificationsResponse.body.data.some((note) => note.type === 'RISK_ALERT' && note.data.studentId === 2));
+});
+
+async function createIntervention(token, studentId) {
+  const response = await request(app)
+    .post('/api/v1/interventions')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ studentId, type: 'counselling', note: 'Discussed attendance and agreed on a weekly check-in.' });
+  assert.equal(response.status, 201);
+  return response.body.data;
+}
+
+test('counselor cannot delete an intervention written by someone else', async () => {
+  const adminToken = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const rahulToken = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const priyaToken = await login('priya@sdas.com', TEST_COUNSELOR_PASSWORD);
+
+  const rahulsNote = await createIntervention(rahulToken, 1);
+
+  const denied = await request(app)
+    .delete(`/api/v1/interventions/${rahulsNote.id}`)
+    .set('Authorization', `Bearer ${priyaToken}`);
+  assert.equal(denied.status, 403);
+  assert.ok(await Intervention.findOne({ id: rahulsNote.id }).lean());
+  assert.ok(await AuditLog.findOne({ action: 'INTERVENTION_DELETE_DENIED', actorId: 3 }).lean());
+
+  const ownDelete = await request(app)
+    .delete(`/api/v1/interventions/${rahulsNote.id}`)
+    .set('Authorization', `Bearer ${rahulToken}`);
+  assert.equal(ownDelete.status, 200);
+
+  const another = await createIntervention(rahulToken, 2);
+  const adminDelete = await request(app)
+    .delete(`/api/v1/interventions/${another.id}`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminDelete.status, 200);
+});
+
+test('intervention date is stored as a real date', async () => {
+  const token = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const created = await createIntervention(token, 1);
+
+  assert.ok(!Number.isNaN(Date.parse(created.date)));
+  const stored = await Intervention.findOne({ id: created.id }).lean();
+  assert.ok(stored.date instanceof Date);
+});
+
+test('search treats regex characters literally', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+
+  const malicious = await request(app)
+    .get('/api/v1/students')
+    .query({ search: '(a+)+$' })
+    .set('Authorization', `Bearer ${token}`);
+  assert.equal(malicious.status, 200);
+  assert.equal(malicious.body.data.length, 0);
+
+  const normal = await request(app)
+    .get('/api/v1/students')
+    .query({ search: 'nair' })
+    .set('Authorization', `Bearer ${token}`);
+  assert.equal(normal.body.data.length, 1);
+});
+
+test('students carry server-computed risk and can be filtered by it', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+
+  const response = await request(app)
+    .get('/api/v1/students?riskLevel=high&sort=-riskScore')
+    .set('Authorization', `Bearer ${token}`);
+
+  assert.equal(response.status, 200);
+  assert.ok(response.body.data.length >= 1);
+  for (const student of response.body.data) {
+    assert.equal(student.riskLevel, 'high');
+    assert.equal(typeof student.riskScore, 'number');
+    assert.equal(typeof student.dropoutProbability, 'number');
+    assert.ok(Array.isArray(student.riskFactors));
+  }
+});
+
+test('metric update rejects out-of-range values', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+
+  const response = await request(app)
+    .patch('/api/v1/students/2')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ attendance: 150 });
+
+  assert.equal(response.status, 400);
+});
+
+test('metric update records a risk snapshot visible in risk history', async () => {
+  const adminToken = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+
+  const update = await request(app)
+    .patch('/api/v1/students/2')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ attendance: 45, gpa: 4.8 });
+  assert.equal(update.status, 200);
+  assert.equal(update.body.data.riskLevel, 'high');
+
+  const rahulToken = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const history = await request(app)
+    .get('/api/v1/students/2/risk-history')
+    .set('Authorization', `Bearer ${rahulToken}`);
+  assert.equal(history.status, 200);
+  assert.equal(history.body.data.length, 1);
+  assert.equal(history.body.data[0].riskScore, update.body.data.riskScore);
+
+  const priyaToken = await login('priya@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const forbidden = await request(app)
+    .get('/api/v1/students/2/risk-history')
+    .set('Authorization', `Bearer ${priyaToken}`);
+  assert.equal(forbidden.status, 403);
+
+  assert.ok(await AuditLog.findOne({ action: 'STUDENT_METRICS_UPDATED', entityId: '2' }).lean());
+});
+
+test('no duplicate risk alert when a student is already high risk', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+
+  const response = await request(app)
+    .patch('/api/v1/students/1')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ attendance: 38 });
+  assert.equal(response.status, 200);
+
+  const alerts = await Notification.countDocuments({ type: 'RISK_ALERT', 'data.studentId': 1 });
+  assert.equal(alerts, 0);
 });

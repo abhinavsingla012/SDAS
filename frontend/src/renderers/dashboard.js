@@ -1,4 +1,5 @@
 import Chart from 'chart.js/auto';
+import { formatDate } from '../utils/formatDate.js';
 import {
   areaPressureIndex,
   buildCohortNarrative,
@@ -326,7 +327,7 @@ export async function renderDashboard() {
                           <div class="dashboard-timeline-content">
                             <div class="dashboard-timeline-head">
                               <strong>${escapeHtml(intervention.studentName)}</strong>
-                              <span>${escapeHtml(intervention.date)}</span>
+                              <span>${escapeHtml(formatDate(intervention.date))}</span>
                             </div>
                             <p class="dashboard-timeline-type">${escapeHtml(TYPE_LABEL[intervention.type] || intervention.type)}</p>
                             <p class="dashboard-timeline-note">${escapeHtml(intervention.note)}</p>
