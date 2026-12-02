@@ -1,4 +1,4 @@
-import { endSession, loginUser, refreshSession, startSession } from '../services/authService.js';
+import { endSession, refreshSession, startSession } from '../services/authService.js';
 import { sendSuccess } from '../utils/response.js';
 import { appConfig } from '../config/appConfig.js';
 
@@ -52,15 +52,6 @@ export async function logout(req, res, next) {
     await endSession(readRefreshCookie(req));
     res.clearCookie(REFRESH_COOKIE, refreshCookieOptions());
     sendSuccess(req, res, { data: null, message: 'logged out' });
-  } catch (error) {
-    next(error);
-  }
-}
-
-export async function legacyLogin(req, res, next) {
-  try {
-    const { token, user } = await loginUser(req.body);
-    res.status(200).json({ status: 'success', token, user });
   } catch (error) {
     next(error);
   }

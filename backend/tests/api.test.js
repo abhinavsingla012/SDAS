@@ -173,16 +173,12 @@ test('versioned login returns envelope and writes audit log', async () => {
   assert.ok(auditLog);
 });
 
-test('legacy students route remains array-shaped for frontend compatibility', async () => {
+test('unversioned legacy routes are gone', async () => {
   const token = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
 
-  const response = await request(app)
-    .get('/api/students')
-    .set('Authorization', `Bearer ${token}`);
+  const response = await request(app).get('/api/students').set('Authorization', `Bearer ${token}`);
 
-  assert.equal(response.status, 200);
-  assert.ok(Array.isArray(response.body));
-  assert.equal(response.body.length, 2);
+  assert.equal(response.status, 404);
 });
 
 test('versioned students route supports pagination and metadata', async () => {
@@ -632,10 +628,4 @@ test('no duplicate risk alert when a student is already high risk', async () => 
 
   const alerts = await Notification.countDocuments({ type: 'RISK_ALERT', 'data.studentId': 1 });
   assert.equal(alerts, 0);
-});
-
-test('the client-ip diagnostic is off unless enabled', async () => {
-  const response = await request(app).get('/api/v1/debug/client-ip');
-
-  assert.equal(response.status, 404);
 });

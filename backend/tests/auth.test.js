@@ -158,12 +158,8 @@ test('failed refreshes do not use up login attempts', async () => {
   assert.equal((await login()).status, 200);
 });
 
-test('legacy login still returns a bearer token and sets no cookie', async () => {
-  const response = await request(app)
-    .post('/api/auth/login')
-    .send({ email: 'rahul@sdas.com', password: PASSWORD });
+test('the legacy login endpoint is gone', async () => {
+  const response = await request(app).post('/api/auth/login').send({ email: 'rahul@sdas.com', password: PASSWORD });
 
-  assert.equal(response.status, 200);
-  assert.ok(response.body.token);
-  assert.equal(getRefreshCookie(response), undefined);
+  assert.equal(response.status, 404);
 });

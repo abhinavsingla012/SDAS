@@ -17,10 +17,9 @@ const INTERVENTION_SORT_FIELDS = new Set([
   'date',
 ]);
 
-export async function listInterventions({ currentUser, query, apiMode = 'legacy' }) {
+export async function listInterventions({ currentUser, query }) {
   const filters = {};
   const options = parseListOptions(query, INTERVENTION_SORT_FIELDS, '-id');
-  const shouldDisablePagination = apiMode === 'legacy' && !query.page && !query.limit;
 
   if (query.studentId) filters.studentId = Number(query.studentId);
   if (query.type) filters.type = String(query.type);
@@ -36,8 +35,8 @@ export async function listInterventions({ currentUser, query, apiMode = 'legacy'
   const [items, total] = await Promise.all([
     Intervention.find(filters)
       .sort(options.sort)
-      .skip(shouldDisablePagination ? 0 : options.skip)
-      .limit(shouldDisablePagination ? 1000 : options.limit)
+      .skip(options.skip)
+      .limit(options.limit)
       .lean(),
     Intervention.countDocuments(filters),
   ]);

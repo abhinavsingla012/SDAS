@@ -4,7 +4,6 @@ import { User } from '../models/User.js';
 import { appConfig } from '../config/appConfig.js';
 
 const JWT_SECRET = appConfig.jwtSecret;
-const JWT_EXPIRES_IN = appConfig.jwtExpiresIn;
 
 export const extractBearerToken = (authorizationHeader) => {
   if (!authorizationHeader || !authorizationHeader.startsWith('Bearer ')) {
@@ -52,6 +51,6 @@ export const restrictTo = (...roles) => {
   };
 };
 
-export const generateToken = (id, expiresIn = JWT_EXPIRES_IN) => {
+export const generateToken = (id, expiresIn) => {
   return jwt.sign({ id }, JWT_SECRET, { expiresIn });
 };

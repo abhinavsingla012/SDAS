@@ -20,7 +20,6 @@ export async function getStudents(req, res, next) {
     const { items, meta } = await listStudents({
       currentUser: req.user,
       query: req.query,
-      apiMode: req.apiMode,
     });
     return sendSuccess(req, res, { data: items, meta, message: 'students fetched' });
   } catch (error) {
