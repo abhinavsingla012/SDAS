@@ -26,7 +26,19 @@ const SELECTS = [
   },
 ];
 
-export function StudentFilters({ filters, update, clear, hasFilters }) {
+export function StudentFilters({ filters, update, clear, hasFilters, counselors }) {
+  const selects = counselors
+    ? [
+        ...SELECTS.slice(0, -1),
+        {
+          key: 'counselor',
+          label: 'Counselor',
+          options: [['', 'All counselors'], ['none', 'Unassigned'], ...counselors.map((c) => [String(c.id), c.name])],
+        },
+        SELECTS.at(-1),
+      ]
+    : SELECTS;
+
   return (
     <div className={styles.filters}>
       <SearchInput
@@ -36,7 +48,7 @@ export function StudentFilters({ filters, update, clear, hasFilters }) {
         onSearch={(q) => update({ q })}
         className={styles.search}
       />
-      {SELECTS.map(({ key, label, options }) => (
+      {selects.map(({ key, label, options }) => (
         <Field key={key} as="select" label={label} value={filters[key]} onChange={(event) => update({ [key]: event.target.value })}>
           {options.map(([value, text]) => (
             <option key={value} value={value}>

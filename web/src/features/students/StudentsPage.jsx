@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { studentListQuery } from '../../api/students.js';
+import { counselorsQuery } from '../../api/users.js';
 import { useAuth } from '../../auth/AuthContext.js';
 import { Button } from '../../design/components/Button.jsx';
 import { EmptyState } from '../../design/components/EmptyState.jsx';
@@ -17,6 +18,8 @@ export function StudentsPage() {
   const { user } = useAuth();
   const filterState = useStudentFilters();
   const { filters, update, hasFilters } = filterState;
+  const isAdmin = user.role === 'admin';
+  const counselors = useQuery({ ...counselorsQuery(), enabled: isAdmin });
 
   const { data, error, isPending, isPlaceholderData } = useQuery({
     ...studentListQuery({
@@ -24,6 +27,7 @@ export function StudentsPage() {
       riskLevel: filters.risk,
       area: filters.area,
       economicStatus: filters.income,
+      assignedCounselorId: isAdmin ? filters.counselor : undefined,
       sort: filters.sort,
       page: filters.page,
       limit: PAGE_SIZE,
@@ -37,9 +41,9 @@ export function StudentsPage() {
     <>
       <PageHeader
         title="Students"
-        description={user.role === 'admin' ? 'Every student in the system.' : 'Students assigned to you.'}
+        description={isAdmin ? 'Every student in the system.' : 'Students assigned to you.'}
       />
-      <StudentFilters {...filterState} />
+      <StudentFilters {...filterState} counselors={isAdmin ? (counselors.data ?? []) : null} />
 
       {isPending && <Spinner label="Loading students" />}
       {error && (

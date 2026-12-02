@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 
 export const DEFAULT_SORT = '-riskScore';
-const FILTER_KEYS = ['q', 'risk', 'area', 'income'];
+const FILTER_KEYS = ['q', 'risk', 'area', 'income', 'counselor'];
 
 export function useStudentFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -12,6 +12,7 @@ export function useStudentFilters() {
     risk: searchParams.get('risk') ?? '',
     area: searchParams.get('area') ?? '',
     income: searchParams.get('income') ?? '',
+    counselor: searchParams.get('counselor') ?? '',
     sort: searchParams.get('sort') ?? DEFAULT_SORT,
     page: Number(searchParams.get('page')) || 1,
   };
