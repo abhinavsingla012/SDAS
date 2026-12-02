@@ -10,7 +10,7 @@ export function RequireAuth({ role }) {
     return <Spinner label="Restoring your session" />;
   }
   if (status === 'anonymous') {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
   if (role && user.role !== role) {
     return <Navigate to="/dashboard" replace />;
