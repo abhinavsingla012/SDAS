@@ -9,7 +9,7 @@
   color: var(--color-text-muted);
 }
 
-.input {
+.control {
   min-height: 44px;
   padding: 0 var(--space-3);
   background: var(--color-input);
@@ -18,7 +18,17 @@
   transition: border-color var(--transition);
 }
 
-.input:focus {
+.control:focus {
   border-color: var(--color-focus);
   outline: none;
+}
+
+.select {
+  cursor: pointer;
+}
+
+.textarea {
+  min-height: 120px;
+  padding: var(--space-3);
+  resize: vertical;
 }

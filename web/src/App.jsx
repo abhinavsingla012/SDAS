@@ -1,10 +1,17 @@
+import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router';
+import { Spinner } from './design/components/Spinner.jsx';
 import { RequireAuth } from './auth/RequireAuth.jsx';
 import { AppShell } from './layout/AppShell.jsx';
 import { LandingPage } from './features/landing/LandingPage.jsx';
 import { LoginPage } from './features/login/LoginPage.jsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.jsx';
+import { StudentsPage } from './features/students/StudentsPage.jsx';
 import { NotFoundPage } from './features/NotFoundPage.jsx';
+
+const StudentDetailPage = lazy(() =>
+  import('./features/students/StudentDetailPage.jsx').then((module) => ({ default: module.StudentDetailPage }))
+);
 
 export function App() {
   return (
@@ -14,6 +21,15 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/students" element={<StudentsPage />} />
+          <Route
+            path="/students/:id"
+            element={
+              <Suspense fallback={<Spinner label="Loading student" />}>
+                <StudentDetailPage />
+              </Suspense>
+            }
+          />
         </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
