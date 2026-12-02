@@ -402,6 +402,23 @@ test('staff list reports each counselor roster size and high-risk count', async 
   assert.equal(byName['Priya Singh'].password, undefined);
 });
 
+test('an admin is not notified about an intervention they logged themselves', async () => {
+  const otherAdmin = await User.create({
+    id: 9,
+    name: 'Second Admin',
+    email: 'second@sdas.com',
+    password: TEST_ADMIN_PASSWORD,
+    role: 'admin',
+  });
+  const admin = await User.findOne({ id: 1 });
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+
+  await createIntervention(token, 1);
+
+  assert.equal(await Notification.countDocuments({ type: 'INTERVENTION', recipient: admin._id }), 0);
+  assert.equal(await Notification.countDocuments({ type: 'INTERVENTION', recipient: otherAdmin._id }), 1);
+});
+
 test('notifications can only be read by their recipient and reject malformed ids', async () => {
   const [rahul, priya] = await Promise.all([User.findOne({ id: 2 }), User.findOne({ id: 3 })]);
   const [rahulsNote] = await Notification.insertMany([
