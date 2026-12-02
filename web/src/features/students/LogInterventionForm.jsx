@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createIntervention, interventionKeys } from '../../api/interventions.js';
 import { Button } from '../../design/components/Button.jsx';
 import { Field } from '../../design/components/Field.jsx';
+import { FormError } from '../../design/components/FormError.jsx';
 import { INTERVENTION_TYPE_LABELS } from '../../lib/interventionTypes.js';
 import styles from './StudentDetailPage.module.css';
 
@@ -34,11 +35,7 @@ export function LogInterventionForm({ studentId, suggestedType }) {
         ))}
       </Field>
       <Field as="textarea" label="Note" name="note" required minLength={10} maxLength={2000} placeholder="What was discussed or agreed?" />
-      {mutation.error && (
-        <p role="alert" className={styles.formError}>
-          {mutation.error.message}
-        </p>
-      )}
+      <FormError error={mutation.error} />
       <div className={styles.formActions}>
         <Button type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? 'Saving…' : 'Log intervention'}
