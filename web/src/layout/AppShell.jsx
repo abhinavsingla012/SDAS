@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router';
 import { useAuth } from '../auth/AuthContext.js';
 import { Button } from '../design/components/Button.jsx';
 import { cx } from '../design/cx.js';
+import { NotificationBell } from '../features/notifications/NotificationBell.jsx';
 import { Brand } from './Brand.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 import styles from './AppShell.module.css';
@@ -32,6 +33,7 @@ export function AppShell() {
             {user.name}
             <span className={styles.role}>{user.role}</span>
           </span>
+          <NotificationBell />
           <ThemeToggle />
           <Button variant="secondary" onClick={logout}>
             Sign out
