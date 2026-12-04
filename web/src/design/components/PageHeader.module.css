@@ -5,14 +5,17 @@
   justify-content: space-between;
   gap: var(--space-4);
   margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-text);
 }
 
 .title {
-  font-size: var(--text-2xl);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 1;
 }
 
 .description {
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
   color: var(--color-text-muted);
 }
 
