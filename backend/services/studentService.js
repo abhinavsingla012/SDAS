@@ -3,7 +3,7 @@ import { RiskSnapshot } from '../models/RiskSnapshot.js';
 import { Notification } from '../models/Notification.js';
 import { AppError } from '../middleware/errorMiddleware.js';
 import { buildPaginationMeta, escapeRegex, parseListOptions } from '../utils/queryBuilder.js';
-import { calculateDropoutProbability, getRiskFactors } from '../domain/risk.js';
+import { calculateDropoutProbability, getRiskFactors, getScoreBreakdown } from '../domain/risk.js';
 import { logInfo } from '../utils/logger.js';
 import { logAuditEvent } from './auditLogService.js';
 
@@ -23,12 +23,13 @@ const STUDENT_SORT_FIELDS = new Set([
   'updatedAt',
 ]);
 
-// riskScore and riskLevel are stored; factors and probability are cheap to
-// derive, so they are added on the way out instead of being persisted.
+// riskScore and riskLevel are stored; factors, breakdown and probability are
+// cheap to derive, so they are added on the way out instead of being persisted.
 export function withRiskDetails(student) {
   return {
     ...student,
     riskFactors: getRiskFactors(student),
+    scoreBreakdown: getScoreBreakdown(student),
     dropoutProbability: calculateDropoutProbability(student.riskScore),
   };
 }
@@ -139,8 +140,33 @@ export async function listStudents({ currentUser, query }) {
     Student.countDocuments(filters),
   ]);
 
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const start = new Date(Date.UTC(year, month - 5, 1));
+  const end = new Date(Date.UTC(year, month + 1, 1));
+  const trends = items.length ? await RiskSnapshot.aggregate([
+    { $match: { studentId: { $in: items.map(({ id }) => id) }, recordedAt: { $gte: start, $lt: end } } },
+    { $sort: { studentId: 1, recordedAt: 1, _id: 1 } },
+    {
+      $group: {
+        _id: { studentId: '$studentId', month: { $dateTrunc: { date: '$recordedAt', unit: 'month' } } },
+        riskScore: { $last: '$riskScore' },
+      },
+    },
+    { $sort: { '_id.month': 1 } },
+    { $group: { _id: '$_id.studentId', points: { $push: '$riskScore' } } },
+  ]) : [];
+  const pointsByStudentId = new Map(trends.map(({ _id, points }) => [_id, points]));
+
   return {
-    items: items.map(withRiskDetails),
+    items: items.map((student) => {
+      const points = pointsByStudentId.get(student.id) ?? [];
+      return {
+        ...withRiskDetails(student),
+        trend: { points, change: points.length >= 2 ? student.riskScore - points[0] : null },
+      };
+    }),
     meta: buildPaginationMeta(total, options),
   };
 }

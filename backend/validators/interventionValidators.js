@@ -8,6 +8,7 @@ export const listInterventionsValidator = [
   query('studentId').optional().isInt({ min: 1 }).withMessage('studentId must be a positive integer'),
   query('createdById').optional().isInt({ min: 1 }).withMessage('createdById must be a positive integer'),
   query('type').optional().isString().trim(),
+  query('dateFrom').optional().isISO8601({ strict: true }).withMessage('dateFrom must be an ISO 8601 date'),
 ];
 
 export const createInterventionValidator = [

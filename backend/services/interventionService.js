@@ -24,6 +24,7 @@ export async function listInterventions({ currentUser, query }) {
   if (query.studentId) filters.studentId = Number(query.studentId);
   if (query.type) filters.type = String(query.type);
   if (query.createdById) filters.createdById = Number(query.createdById);
+  if (query.dateFrom) filters.date = { $gte: new Date(query.dateFrom) };
 
   if (currentUser?.role === 'counselor') {
     const allowedStudentIds = await Student.find({ assignedCounselor: currentUser._id }).distinct('id');
