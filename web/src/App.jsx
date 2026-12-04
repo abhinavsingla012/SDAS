@@ -5,6 +5,7 @@ import { RequireAuth } from './auth/RequireAuth.jsx';
 import { AppShell } from './layout/AppShell.jsx';
 import { LandingPage } from './features/landing/LandingPage.jsx';
 import { LoginPage } from './features/login/LoginPage.jsx';
+import { AccountPage } from './features/account/AccountPage.jsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.jsx';
 import { StudentsPage } from './features/students/StudentsPage.jsx';
 import { InterventionsPage } from './features/interventions/InterventionsPage.jsx';
@@ -23,6 +24,7 @@ export function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
+          <Route path="/account" element={<AccountPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/students" element={<StudentsPage />} />
           <Route

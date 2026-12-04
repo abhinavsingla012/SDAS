@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AuthContext } from './AuthContext.js';
-import { login as loginRequest, logout as logoutRequest } from '../api/auth.js';
+import { changePassword as changePasswordRequest, login as loginRequest, logout as logoutRequest } from '../api/auth.js';
 import { onSessionExpired, refreshSession } from '../api/client.js';
 
 const ANONYMOUS = { status: 'anonymous', user: null };
@@ -35,6 +35,11 @@ export function AuthProvider({ children }) {
     setSession({ status: 'authenticated', user });
   }, []);
 
+  const changePassword = useCallback(async (passwords) => {
+    const { user } = await changePasswordRequest(passwords);
+    setSession({ status: 'authenticated', user });
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await logoutRequest();
@@ -43,7 +48,7 @@ export function AuthProvider({ children }) {
     }
   }, [endSession]);
 
-  const value = useMemo(() => ({ ...session, login, logout }), [session, login, logout]);
+  const value = useMemo(() => ({ ...session, login, logout, changePassword }), [session, login, logout, changePassword]);
 
   return <AuthContext value={value}>{children}</AuthContext>;
 }

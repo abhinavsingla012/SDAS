@@ -13,3 +13,9 @@ export async function logout() {
     setAccessToken(null);
   }
 }
+
+export async function changePassword(passwords) {
+  const { data } = await request('/auth/password', { method: 'POST', body: passwords });
+  setAccessToken(data.accessToken);
+  return data;
+}
