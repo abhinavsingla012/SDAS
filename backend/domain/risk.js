@@ -3,31 +3,30 @@
 
 export const RISK_LEVELS = ['low', 'medium', 'high'];
 
+export function getScoreBreakdown(student) {
+  const attendance = student.attendance < 60 ? 35 : student.attendance < 75 ? 20 : student.attendance < 85 ? 10 : 0;
+  const academics = student.gpa < 5 ? 25 : student.gpa < 6.5 ? 15 : student.gpa < 7.5 ? 5 : 0;
+  const economic = student.economicStatus === 'low' ? 15 : student.economicStatus === 'mid' ? 5 : 0;
+  const distance = student.distanceFromSchool;
+  const commute = distance > 20 ? 10 : distance > 10 ? 6 : distance > 5 ? 3 : 0;
+  const history = Math.min((student.previousFailures || 0) * 4, 10);
+  const parentEducation = student.parentEducation === 'none' ? 5 : student.parentEducation === 'primary' ? 3 : 0;
+  const subtotal = attendance + academics + economic + commute + history + parentEducation;
+  const scholarship = student.hasScholarship && subtotal !== 0 ? -Math.min(5, subtotal) : 0;
+
+  return [
+    { key: 'attendance', points: attendance },
+    { key: 'academics', points: academics },
+    { key: 'economic', points: economic },
+    { key: 'commute', points: commute },
+    { key: 'history', points: history },
+    { key: 'parentEducation', points: parentEducation },
+    { key: 'scholarship', points: scholarship },
+  ];
+}
+
 export function calculateRiskScore(student) {
-  let score = 0;
-
-  if (student.attendance < 60) score += 35;
-  else if (student.attendance < 75) score += 20;
-  else if (student.attendance < 85) score += 10;
-
-  if (student.gpa < 5.0) score += 25;
-  else if (student.gpa < 6.5) score += 15;
-  else if (student.gpa < 7.5) score += 5;
-
-  if (student.economicStatus === 'low') score += 15;
-  else if (student.economicStatus === 'mid') score += 5;
-
-  if (student.distanceFromSchool > 20) score += 10;
-  else if (student.distanceFromSchool > 10) score += 6;
-  else if (student.distanceFromSchool > 5) score += 3;
-
-  score += Math.min((student.previousFailures || 0) * 4, 10);
-
-  if (student.parentEducation === 'none') score += 5;
-  else if (student.parentEducation === 'primary') score += 3;
-
-  if (student.hasScholarship) score = Math.max(score - 5, 0);
-
+  const score = getScoreBreakdown(student).reduce((total, { points }) => total + points, 0);
   return Math.min(Math.round(score), 100);
 }
 

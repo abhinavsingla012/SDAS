@@ -629,3 +629,91 @@ test('no duplicate risk alert when a student is already high risk', async () => 
   const alerts = await Notification.countDocuments({ type: 'RISK_ALERT', 'data.studentId': 1 });
   assert.equal(alerts, 0);
 });
+
+test('student detail, list and update return a score breakdown that sums to the risk score', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const auth = `Bearer ${token}`;
+  const detail = await request(app).get('/api/v1/students/1').set('Authorization', auth);
+  const list = await request(app).get('/api/v1/students?limit=1').set('Authorization', auth);
+  const update = await request(app).patch('/api/v1/students/1').set('Authorization', auth).send({ attendance: 80 });
+
+  assert.equal(detail.status, 200);
+  assert.equal(list.status, 200);
+  assert.equal(update.status, 200);
+  assert.equal(detail.body.data.trend, undefined);
+  for (const student of [detail.body.data, list.body.data[0], update.body.data]) {
+    assert.equal(student.scoreBreakdown?.reduce((sum, { points }) => sum + points, 0), student.riskScore);
+  }
+});
+
+test('student list trend uses the latest snapshot within each of the last six UTC months', async () => {
+  const student = await Student.findOne({ id: 1 }).lean();
+  const now = new Date();
+  await RiskSnapshot.insertMany([
+    [-2, 1, 18],
+    [-6, 1, 10],
+    [-5, 1, 20],
+    [-2, 2, 30],
+    [0, 1, 40],
+  ].map(([monthOffset, day, riskScore]) => ({
+    student: student._id,
+    studentId: student.id,
+    recordedAt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + monthOffset, day)),
+    riskScore,
+    riskLevel: riskScore >= 35 ? 'medium' : 'low',
+    reason: 'seed',
+  })));
+
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const response = await request(app).get('/api/v1/students?limit=2').set('Authorization', `Bearer ${token}`);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data.find(({ id }) => id === 1).trend, {
+    points: [20, 30, 40],
+    change: student.riskScore - 20,
+  });
+});
+
+test('student list trend is empty for a student without snapshots', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const response = await request(app).get('/api/v1/students').set('Authorization', `Bearer ${token}`);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data[0].trend, { points: [], change: null });
+});
+
+test('intervention dateFrom is inclusive and combines with type and counselor scope', async () => {
+  const counselorToken = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const adminToken = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const older = await createIntervention(counselorToken, 1);
+  const boundary = await createIntervention(counselorToken, 2);
+  await createIntervention(adminToken, 3);
+  await Intervention.create({
+    student: (await Student.findOne({ id: 1 }))._id,
+    studentId: 1,
+    studentName: 'Anika Mishra',
+    type: 'parent_meeting',
+    note: 'Parents agreed to monitor attendance.',
+    date: new Date(boundary.date),
+  });
+  await Intervention.updateOne({ id: older.id }, { date: new Date(Date.parse(boundary.date) - 1) });
+
+  const response = await request(app)
+    .get('/api/v1/interventions')
+    .query({ dateFrom: boundary.date, type: 'counselling' })
+    .set('Authorization', `Bearer ${counselorToken}`);
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.meta.total, 1);
+  assert.deepEqual(response.body.data.map(({ id }) => id), [boundary.id]);
+});
+
+test('intervention list rejects an invalid dateFrom value', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const response = await request(app)
+    .get('/api/v1/interventions?dateFrom=invalid')
+    .set('Authorization', `Bearer ${token}`);
+
+  assert.equal(response.status, 400);
+  assert.match(JSON.stringify(response.body), /dateFrom must be an ISO 8601 date/);
+});
