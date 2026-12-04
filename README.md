@@ -46,6 +46,14 @@ The API listens on port 3000 after MongoDB connects. Vite proxies `/api` and `/s
 - Six monthly risk snapshots per student (1,080 total). The seed generates historical attendance and GPA values. Later score changes add observations from actual edits.
 - Up to 25 example interventions for students scoring at least 50. This selection includes some medium-risk students.
 
+### Docker Compose
+
+From the repository root, run `docker compose up -d` and open [the local sign-in page](http://localhost:5173/login) once Vite is ready. Follow startup and request logs with `docker compose logs -f`. The API is available on port 3000. To use different host ports, export `API_PORT` and `WEB_PORT` before starting Compose, then open `http://localhost` on the selected web port. Compose uses that web port for the API's allowed origin.
+
+To load demo data, wait for the API to start and explicitly run `docker compose exec backend npm run seed`. **This wipes the Compose database before loading demo data.**
+
+Run `docker compose down` to stop the stack and keep its data. To delete the Compose database and dependency volumes, run `docker compose down -v`, then start the stack again.
+
 ## Using the application
 
 | Page | What you can do |
