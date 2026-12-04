@@ -46,7 +46,7 @@ export function NotificationBell() {
         {unread > 0 && <span className={styles.badge}>{unread > 9 ? '9+' : unread}</span>}
       </button>
 
-      <div id="notifications" popover="auto" ref={panel} className={styles.panel}>
+      <div id="notifications" popover="auto" ref={panel} className={cx(styles.panel, 'tone-page')}>
         <header className={styles.header}>
           <h2 className={styles.heading}>Notifications</h2>
           {unread > 0 && (
