@@ -1,6 +1,8 @@
 :root {
-  --font-heading: 'Manrope', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Archivo', system-ui, sans-serif;
+  --font-body: 'Archivo', system-ui, sans-serif;
+  --stretch-display: 112%;
+  --stretch-figure: 78%;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -19,77 +21,117 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
   --radius-full: 999px;
 
-  --content-width: 1200px;
+  --content-width: 1240px;
+  --control-height: 44px;
   --transition: 150ms ease;
 }
 
+/* Red belongs to risk alone. Evergreen carries structure and primary actions; marigold marks selection and pending work. */
 :root,
-[data-theme='light'] {
+[data-theme='light'],
+[data-theme='light'] .tone-page {
   color-scheme: light;
-  --color-bg: #f3f6f9;
-  --color-surface: #ffffff;
-  --color-surface-muted: #eef2f6;
-  --color-input: #e8edf3;
-  --color-border: rgba(23, 40, 57, 0.1);
-  --color-border-strong: rgba(23, 40, 57, 0.22);
-  --color-focus: #44617f;
+  --color-bg: #f7f2e8;
+  --color-surface: #fffdf8;
+  --color-surface-muted: #efe8da;
+  --color-input: #fffdf8;
+  --color-border: #e2d9c6;
+  --color-border-strong: #8f8470;
+  --color-focus: #0f3b31;
 
-  --color-text: #172839;
-  --color-text-muted: #586377;
-  --color-text-subtle: #7c8697;
+  --color-text: #1d1b16;
+  --color-text-muted: #5c5549;
+  --color-text-subtle: #6b6356;
 
-  --color-accent: #172839;
-  --color-accent-soft: rgba(23, 40, 57, 0.08);
-  --color-on-accent: #ffffff;
+  --color-accent: #0f3b31;
+  --color-accent-soft: rgba(15, 59, 49, 0.08);
+  --color-on-accent: #f7f2e8;
 
-  --color-risk-high: #ba1a1a;
-  --color-risk-high-soft: rgba(186, 26, 26, 0.08);
-  --color-risk-medium: #9a6700;
-  --color-risk-medium-soft: rgba(154, 103, 0, 0.08);
-  --color-risk-low: #0f7b38;
-  --color-risk-low-soft: rgba(15, 123, 56, 0.08);
+  --color-highlight: #e2a33a;
+  --color-highlight-soft: #f8ebcf;
+  --color-highlight-ink: #7a4f00;
 
-  --shadow-card: 0 16px 50px rgba(23, 40, 57, 0.08);
+  --color-risk-high: #8f1a12;
+  --color-risk-high-soft: #f4dcd6;
+  --color-risk-medium: #a63a2b;
+  --color-risk-medium-soft: #f7e6df;
+  --color-risk-low: #5c5549;
+  --color-risk-low-soft: #faefe8;
 
-  /* One-hue ordinal ramp for charts, checked for colour-vision deficiency. Badges keep the status colours. */
+  --shadow-card: none;
+  --shadow-popover: 0 12px 32px rgba(29, 27, 22, 0.14);
+
+  /* One-hue ordinal ramp for risk marks, checked for colour-vision deficiency. */
   --chart-risk-high: #8f1a12;
   --chart-risk-medium: #c94a36;
   --chart-risk-low: #e5917f;
 }
 
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-theme='dark'] .tone-page {
   color-scheme: dark;
-  --color-bg: #0d1526;
-  --color-surface: #131d31;
-  --color-surface-muted: #172236;
-  --color-input: #172236;
-  --color-border: rgba(218, 226, 253, 0.1);
-  --color-border-strong: rgba(218, 226, 253, 0.22);
-  --color-focus: #7bd0ff;
+  --color-bg: #0c1915;
+  --color-surface: #11211c;
+  --color-surface-muted: #162a24;
+  --color-input: #11211c;
+  --color-border: #22362e;
+  --color-border-strong: #5d7a6d;
+  --color-focus: #f2b84b;
 
-  --color-text: #dae2fd;
-  --color-text-muted: #aeb9d0;
-  --color-text-subtle: #7f8aa2;
+  --color-text: #efe9dc;
+  --color-text-muted: #b3bbb3;
+  --color-text-subtle: #96a198;
 
-  --color-accent: #7bd0ff;
-  --color-accent-soft: rgba(123, 208, 255, 0.1);
-  --color-on-accent: #0d1526;
+  --color-accent: #f2b84b;
+  --color-accent-soft: rgba(242, 184, 75, 0.12);
+  --color-on-accent: #1a1407;
 
-  --color-risk-high: #ffb4ab;
-  --color-risk-high-soft: rgba(255, 180, 171, 0.1);
-  --color-risk-medium: #f5c46c;
-  --color-risk-medium-soft: rgba(245, 196, 108, 0.1);
-  --color-risk-low: #6ffbbe;
-  --color-risk-low-soft: rgba(111, 251, 190, 0.1);
+  --color-highlight: #f2b84b;
+  --color-highlight-soft: #33290f;
+  --color-highlight-ink: #f6c869;
 
-  --shadow-card: 0 20px 60px rgba(0, 0, 0, 0.28);
+  --color-risk-high: #ffab9e;
+  --color-risk-high-soft: #3b1a16;
+  --color-risk-medium: #f08a78;
+  --color-risk-medium-soft: #2f1d19;
+  --color-risk-low: #b3bbb3;
+  --color-risk-low-soft: #251a16;
+
+  --shadow-card: none;
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.45);
 
   --chart-risk-high: #ffab9e;
   --chart-risk-medium: #e06a58;
   --chart-risk-low: #9a3a30;
+}
+
+/* The evergreen header band. Popovers opened from it reset to page colours with .tone-page. */
+.tone-brand {
+  --color-band: #0f3b31;
+  --color-surface: transparent;
+  --color-border: rgba(247, 242, 232, 0.2);
+  --color-border-strong: rgba(247, 242, 232, 0.35);
+  --color-focus: #e2a33a;
+  --color-text: #f7f2e8;
+  --color-text-muted: #b9cfc5;
+  --color-text-subtle: #9fbcb0;
+  --color-accent: #e2a33a;
+  --color-accent-soft: rgba(247, 242, 232, 0.1);
+  --color-on-accent: #1a1407;
+  background: var(--color-band);
+  color: var(--color-text);
+}
+
+[data-theme='dark'] .tone-brand {
+  --color-band: #07120e;
+  --color-text: #efe9dc;
+  --color-text-muted: #9fbcb0;
+  --color-text-subtle: #86a597;
+  --color-accent: #f2b84b;
+  --color-focus: #f2b84b;
 }

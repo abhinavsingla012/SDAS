@@ -23,7 +23,7 @@ export function AppShell() {
 
   return (
     <div className={styles.shell}>
-      <header className={styles.header}>
+      <header className={cx(styles.header, 'tone-brand')}>
         <Brand to="/dashboard" />
         <nav className={styles.nav} aria-label="Main">
           {NAV_ITEMS.filter((item) => !item.role || item.role === user.role).map((item) => (

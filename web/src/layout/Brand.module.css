@@ -1,23 +1,20 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
   text-decoration: none;
 }
 
 .mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  width: 11px;
+  height: 11px;
+  background: var(--color-highlight);
 }
 
 .name {
   font-family: var(--font-heading);
   font-weight: 800;
-  font-size: var(--text-lg);
-  letter-spacing: 0.04em;
+  font-stretch: 125%;
+  font-size: 1.2rem;
+  letter-spacing: 0.03em;
 }

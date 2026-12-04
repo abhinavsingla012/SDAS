@@ -22,8 +22,20 @@ h1,
 h2,
 h3 {
   font-family: var(--font-heading);
-  line-height: 1.2;
+  font-weight: 700;
+  font-stretch: var(--stretch-display);
+  line-height: 1.1;
   letter-spacing: -0.02em;
+}
+
+table,
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  font-stretch: var(--stretch-figure);
+  font-weight: 600;
 }
 
 a {
@@ -35,6 +47,7 @@ input,
 select,
 textarea {
   font: inherit;
+  font-stretch: inherit;
   color: inherit;
 }
 
