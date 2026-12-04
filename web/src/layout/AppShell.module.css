@@ -65,9 +65,9 @@
 }
 
 .main {
-  max-width: var(--content-width);
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-5);
+  --page-pad-y: var(--space-6);
+  --page-pad-x: var(--space-5);
+  padding: var(--page-pad-y) var(--page-pad-x);
 }
 
 @media (max-width: 900px) {
@@ -91,7 +91,8 @@
   }
 
   .main {
-    padding: var(--space-5) var(--space-4);
+    --page-pad-y: var(--space-5);
+    --page-pad-x: var(--space-4);
   }
 }
 

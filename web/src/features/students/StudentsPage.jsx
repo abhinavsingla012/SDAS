@@ -61,61 +61,59 @@ export function StudentsPage() {
   const first = meta ? (meta.page - 1) * meta.limit + 1 : 0;
 
   return (
-    <>
-      <StudentsSummary isAdmin={isAdmin} />
-      <div className={styles.toolbar}>
-        <StudentFilters {...filterState} counselors={isAdmin ? (counselors.data ?? []) : null} />
-        <SavedViews user={user} filters={filters} update={update} />
-      </div>
-
-      <div className={cx(styles.layout, selected && styles.withPanel)}>
-        <div className={styles.main}>
-          {isPending && <Spinner label="Loading students" />}
-          {error && (
-            <EmptyState tone="error" title="Couldn’t load students">
-              {error.message}
-            </EmptyState>
-          )}
-          {data && students.length === 0 && (
-            <EmptyState title={hasFilters ? 'No students match these filters' : 'No students yet'}>
-              {hasFilters && 'Try removing a filter or searching for a different name.'}
-            </EmptyState>
-          )}
-          {students.length > 0 && (
-            <div className={cx(styles.results, isPlaceholderData && styles.stale)} aria-busy={isPlaceholderData}>
-              <StudentTable
-                students={students}
-                counselorName={isAdmin ? counselorName : null}
-                selectedId={selected?.id}
-                onSelect={showPanel ? setSelectedId : null}
-              />
-              <div className={styles.footer}>
-                <p>
-                  Showing {first}–{first + students.length - 1} of {meta.total} · tinted cells add points to the risk score
-                </p>
-                {meta.totalPages > 1 && (
-                  <nav className={styles.pagination} aria-label="Pagination">
-                    <Button variant="secondary" disabled={!meta.hasPreviousPage} onClick={() => update({ page: meta.page - 1 })}>
-                      Previous
-                    </Button>
-                    <span>
-                      Page {meta.page} of {meta.totalPages}
-                    </span>
-                    <Button variant="secondary" disabled={!meta.hasNextPage} onClick={() => update({ page: meta.page + 1 })}>
-                      Next
-                    </Button>
-                  </nav>
-                )}
-              </div>
-            </div>
-          )}
+    <div className={cx(selected && styles.withPanel)}>
+      <div className={styles.main}>
+        <StudentsSummary isAdmin={isAdmin} />
+        <div className={styles.toolbar}>
+          <StudentFilters {...filterState} counselors={isAdmin ? (counselors.data ?? []) : null} />
+          <SavedViews user={user} filters={filters} update={update} />
         </div>
-        {selected && (
-          <div className={styles.panel}>
-            <StudentRecordPanel key={selected.id} student={selected} counselorName={counselorName(selected.assignedCounselorId)} />
+
+        {isPending && <Spinner label="Loading students" />}
+        {error && (
+          <EmptyState tone="error" title="Couldn’t load students">
+            {error.message}
+          </EmptyState>
+        )}
+        {data && students.length === 0 && (
+          <EmptyState title={hasFilters ? 'No students match these filters' : 'No students yet'}>
+            {hasFilters && 'Try removing a filter or searching for a different name.'}
+          </EmptyState>
+        )}
+        {students.length > 0 && (
+          <div className={cx(styles.results, isPlaceholderData && styles.stale)} aria-busy={isPlaceholderData}>
+            <StudentTable
+              students={students}
+              counselorName={isAdmin ? counselorName : null}
+              selectedId={selected?.id}
+              onSelect={showPanel ? setSelectedId : null}
+            />
+            <div className={styles.footer}>
+              <p>
+                Showing {first}–{first + students.length - 1} of {meta.total} · tinted cells add points to the risk score
+              </p>
+              {meta.totalPages > 1 && (
+                <nav className={styles.pagination} aria-label="Pagination">
+                  <Button variant="secondary" disabled={!meta.hasPreviousPage} onClick={() => update({ page: meta.page - 1 })}>
+                    Previous
+                  </Button>
+                  <span>
+                    Page {meta.page} of {meta.totalPages}
+                  </span>
+                  <Button variant="secondary" disabled={!meta.hasNextPage} onClick={() => update({ page: meta.page + 1 })}>
+                    Next
+                  </Button>
+                </nav>
+              )}
+            </div>
           </div>
         )}
       </div>
-    </>
+      {selected && (
+        <div className={styles.panel}>
+          <StudentRecordPanel key={selected.id} student={selected} counselorName={counselorName(selected.assignedCounselorId)} />
+        </div>
+      )}
+    </div>
   );
 }
