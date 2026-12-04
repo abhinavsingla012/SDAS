@@ -1,4 +1,5 @@
-import { getRiskHistory, getStudentById, listStudents, updateStudent } from '../services/studentService.js';
+import { getRiskHistory, getStudentById, getStudentsForExport, listStudents, updateStudent } from '../services/studentService.js';
+import { rosterCsv } from '../utils/studentCsv.js';
 import { sendSuccess } from '../utils/response.js';
 
 export async function patchStudent(req, res, next) {
@@ -25,6 +26,14 @@ export async function getStudents(req, res, next) {
   } catch (error) {
     next(error);
   }
+}
+
+export async function exportStudents(req, res) {
+  const students = await getStudentsForExport({ currentUser: req.user, query: req.query });
+  const date = new Date().toISOString().slice(0, 10);
+  res.set('Content-Disposition', `attachment; filename="students-${date}.csv"`);
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  return res.send(rosterCsv(students));
 }
 
 export async function getStudent(req, res, next) {

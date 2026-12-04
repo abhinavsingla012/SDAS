@@ -734,3 +734,60 @@ test('intervention list rejects an invalid dateFrom value', async () => {
   assert.equal(response.status, 400);
   assert.match(JSON.stringify(response.body), /dateFrom must be an ISO 8601 date/);
 });
+
+const exportPath = '/api/v1/students/export';
+const csvHeader = '\uFEFFID,Name,Grade,Attendance (%),GPA,Area,Gender,Economic status,Parent education,Distance from school (km),Previous failures,Scholarship,Risk score,Risk level,Assigned counselor';
+
+test('student CSV export includes the header, stored risk and all admin rows', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  await Student.collection.updateOne({ id: 1 }, { $set: { riskScore: 19, riskLevel: 'low' } });
+  await Student.updateOne({ id: 3 }, { $set: { assignedCounselor: null, assignedCounselorId: null } });
+  const response = await request(app).get(exportPath).set('Authorization', `Bearer ${token}`);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers['content-type'], 'text/csv; charset=utf-8');
+  assert.equal(response.headers['content-disposition'], `attachment; filename="students-${new Date().toISOString().slice(0, 10)}.csv"`);
+  const [header, first, second, third, end] = response.text.split('\r\n');
+  assert.equal(header, csvHeader);
+  assert.equal(first, '1,Anika Mishra,11,40,3.5,urban,female,low,primary,4,2,no,19,low,Rahul Sharma');
+  assert.match(second, /^2,Pooja Nair,/);
+  assert.match(third, /^3,Diya Kapoor,.*?,yes,\d+,\w+,$/);
+  assert.equal(end, '');
+  assert.equal(response.text.split('\r\n').length, 5);
+});
+
+test('student CSV export filters and sorts all matches without paging', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const { _id, ...fixture } = await Student.findOne({ id: 1 }).lean();
+  const ids = Array.from({ length: 22 }, (_, index) => index + 4);
+  await Student.insertMany(ids.map((id) => ({ ...fixture, id })));
+  const response = await request(app).get(exportPath)
+    .query({ area: ' urban ', sort: '-id', page: 2, limit: 'ignored' })
+    .set('Authorization', `Bearer ${token}`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.text.split('\r\n').slice(1, -1).map((row) => Number(row.split(',')[0])), [...ids.reverse(), 1]);
+});
+
+test('student CSV export limits counselors to their own assignments', async () => {
+  const token = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const response = await request(app).get(exportPath).set('Authorization', `Bearer ${token}`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.text.split('\r\n').slice(1, -1).map((row) => Number(row.split(',')[0])), [1, 2]);
+});
+
+test('student CSV export requires authorization', async () => {
+  await request(app).get(exportPath).expect(401);
+});
+
+test('student CSV export returns JSON validation errors', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const response = await request(app).get(exportPath).query({ riskLevel: 'invalid' })
+    .set('Authorization', `Bearer ${token}`).expect(400).expect('Content-Type', /json/);
+  assert.match(response.body.error, /riskLevel/);
+});
+
+test('student CSV export quotes and escapes formula-like text', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  await Student.updateOne({ id: 1 }, { $set: { name: '=Doe, "Jane"\r\nJr' } });
+  const response = await request(app).get(exportPath).set('Authorization', `Bearer ${token}`).expect(200);
+  assert.ok(response.text.includes(`\r\n1,"'=Doe, ""Jane""\r\nJr",11,`));
+});
