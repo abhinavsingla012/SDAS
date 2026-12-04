@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { AppError } from './errorMiddleware.js';
 import { User } from '../models/User.js';
@@ -52,5 +53,5 @@ export const restrictTo = (...roles) => {
 };
 
 export const generateToken = (id, expiresIn) => {
-  return jwt.sign({ id }, JWT_SECRET, { expiresIn });
+  return jwt.sign({ id }, JWT_SECRET, { expiresIn, jwtid: randomUUID() });
 };

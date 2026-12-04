@@ -6,8 +6,7 @@ import { RefreshToken } from './models/RefreshToken.js';
 
 const MIN_LENGTH = 8;
 
-// Staff can't change their own password in the app yet, so this resets one
-// from the command line and signs that user out of every session.
+// Reset a staff password from the command line and revoke their refresh tokens.
 export async function setUserPassword(email, password) {
   if (!password || password.length < MIN_LENGTH) {
     throw new Error(`The new password must be at least ${MIN_LENGTH} characters`);
