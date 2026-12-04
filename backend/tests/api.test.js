@@ -382,6 +382,23 @@ test('admin can list students without a counselor', async () => {
   assert.equal(invalid.status, 400);
 });
 
+test('admin can add staff one after another with increasing ids', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const ids = [];
+
+  for (const name of ['Meera Nair', 'Arjun Rao']) {
+    const response = await request(app)
+      .post('/api/v1/users')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name, email: `${name.split(' ')[0].toLowerCase()}@sdas.com`, password: 'password123' });
+
+    assert.equal(response.status, 200);
+    ids.push(response.body.data.id);
+  }
+
+  assert.deepEqual(ids, [4, 5]);
+});
+
 test('staff list reports each counselor roster size and high-risk count', async () => {
   const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
 
