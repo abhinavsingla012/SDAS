@@ -1,0 +1,54 @@
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.highBand {
+  fill: var(--color-risk-high-soft);
+}
+
+.bandLine {
+  stroke: var(--color-text-subtle);
+  stroke-dasharray: 3 3;
+}
+
+.axis,
+.value {
+  fill: var(--color-text-subtle);
+  font-size: 10.5px;
+  font-stretch: var(--stretch-figure);
+  font-weight: 600;
+}
+
+.value {
+  fill: var(--color-text-muted);
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.dot {
+  fill: var(--color-text);
+}
+
+.high {
+  fill: var(--chart-risk-high);
+}
+
+.medium {
+  fill: var(--chart-risk-medium);
+}
+
+.low {
+  fill: var(--chart-risk-low);
+}
+
+.empty {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

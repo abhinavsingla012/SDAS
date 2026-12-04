@@ -1,0 +1,77 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.segments {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.facetLabel {
+  margin-right: var(--space-2);
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+}
+
+.segment {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.segment:hover {
+  color: var(--color-text);
+}
+
+.on {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+
+.on:hover {
+  color: var(--color-on-accent);
+}
+
+.facet {
+  display: flex;
+  align-items: center;
+}
+
+.select {
+  min-height: 36px;
+  padding: 0 var(--space-1);
+  border: none;
+  border-bottom: 1px dashed var(--color-border-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.search {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+
+@media (max-width: 560px) {
+  .search {
+    max-width: none;
+  }
+}
