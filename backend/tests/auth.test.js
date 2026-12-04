@@ -7,6 +7,8 @@ process.env.NODE_ENV = 'test';
 process.env.MONGODB_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/sdas_backend_test';
 process.env.JWT_SECRET = 'test_secret_key';
 process.env.FRONTEND_ORIGIN = 'http://localhost:5173';
+process.env.CLIENT_IP_HEADER = 'cf-connecting-ip';
+process.env.AUTH_RATE_LIMIT_MAX = '10';
 
 const { connectDB, disconnectDB } = await import('../utils/db.js');
 const { createApp } = await import('../app.js');
@@ -162,4 +164,104 @@ test('the legacy login endpoint is gone', async () => {
   const response = await request(app).post('/api/auth/login').send({ email: 'rahul@sdas.com', password: PASSWORD });
 
   assert.equal(response.status, 404);
+});
+
+const NEW_PASSWORD = 'updated-password';
+const changePassword = (accessToken, fields = {}) => {
+  const req = request(app).post('/api/v1/auth/password').send({
+    currentPassword: PASSWORD,
+    newPassword: NEW_PASSWORD,
+    ...fields,
+  });
+  return accessToken ? req.set('Authorization', `Bearer ${accessToken}`) : req;
+};
+
+test('password change requires authentication', async () => {
+  assert.equal((await changePassword()).status, 401);
+});
+
+test('wrong current password returns 400 and leaves the password unchanged', async () => {
+  const { accessToken } = (await login()).body.data;
+  const response = await changePassword(accessToken, { currentPassword: 'wrong-password' }).set('cf-connecting-ip', '192.0.2.4');
+  assert.equal(response.status, 400);
+  assert.equal(response.body.error, 'Current password is incorrect');
+  assert.equal(getRefreshCookie(response), undefined);
+  assert.equal((await login()).status, 200);
+});
+
+test('password change rejects a short new password', async () => {
+  const { accessToken } = (await login()).body.data;
+  assert.equal((await changePassword(accessToken, { newPassword: 'short' }).set('cf-connecting-ip', '192.0.2.4')).status, 400);
+});
+
+test('password change rejects reusing the current password', async () => {
+  const { accessToken } = (await login()).body.data;
+  assert.equal((await changePassword(accessToken, { newPassword: PASSWORD }).set('cf-connecting-ip', '192.0.2.4')).status, 400);
+});
+
+test('password change requires both fields to be nonempty strings', async () => {
+  const { accessToken } = (await login()).body.data;
+  for (const fields of [
+    { currentPassword: [] }, { currentPassword: '' }, { currentPassword: undefined },
+    { newPassword: ['long-password'] }, { newPassword: '' }, { newPassword: undefined },
+  ]) {
+    const response = await changePassword(accessToken, fields).set('cf-connecting-ip', '192.0.2.1');
+    assert.equal(response.status, 400);
+    assert.match(response.body.error, /required|at least 8/);
+  }
+});
+
+test('password change replaces credentials and refresh sessions and writes a safe audit event', async () => {
+  const first = await login();
+  const second = await loginCookie();
+  const response = await changePassword(first.body.data.accessToken).set('cf-connecting-ip', '192.0.2.4');
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(Object.keys(response.body.data).sort(), ['accessToken', 'user']);
+  assert.deepEqual(response.body.data.user, { id: 2, name: 'Rahul Sharma', email: 'rahul@sdas.com', role: 'counselor' });
+  assert.notEqual(response.body.data.accessToken, first.body.data.accessToken);
+  assert.ok(jwt.decode(response.body.data.accessToken).jti);
+  assert.equal((await request(app).get('/api/v1/notifications')
+    .set('Authorization', `Bearer ${response.body.data.accessToken}`)).status, 200);
+  assert.equal((await login()).status, 401);
+  assert.equal((await request(app).post('/api/v1/auth/login')
+    .send({ email: 'rahul@sdas.com', password: NEW_PASSWORD })).status, 200);
+  assert.equal((await refresh(cookiePair(getRefreshCookie(first)))).status, 401);
+  assert.equal((await refresh(second)).status, 401);
+
+  const freshCookie = getRefreshCookie(response);
+  assert.match(freshCookie, /HttpOnly/);
+  assert.match(freshCookie, /Path=\/api\/v1\/auth/);
+  assert.equal((await refresh(cookiePair(freshCookie))).status, 200);
+
+  const event = await AuditLog.findOne({ action: 'PASSWORD_CHANGED', actorId: 2 }).lean();
+  assert.ok(event);
+  assert.equal(event.entityId, '2');
+  assert.equal(event.entityType, 'user');
+  assert.equal(event.status, 'success');
+  assert.deepEqual(event.metadata ?? {}, {});
+  const { password: hash } = await User.findOne({ id: 2 }).lean();
+  for (const secret of [PASSWORD, NEW_PASSWORD, hash]) {
+    assert.ok(!JSON.stringify(event).includes(secret));
+    assert.ok(!response.text.includes(secret));
+  }
+});
+
+test('password change throttles failed attempts per client without counting successes', async () => {
+  const { accessToken } = (await login()).body.data;
+  const client = '192.0.2.2';
+  assert.equal((await changePassword(accessToken).set('cf-connecting-ip', client)).status, 200);
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    assert.equal((await changePassword(accessToken).set('cf-connecting-ip', client)).status, 400);
+  }
+  assert.equal((await changePassword(accessToken).set('cf-connecting-ip', client)).status, 429);
+  assert.equal((await changePassword(accessToken).set('cf-connecting-ip', '192.0.2.3')).status, 400);
+});
+
+test('password change falls back to the request IP when the configured header is absent', async () => {
+  const { accessToken } = (await login()).body.data;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    assert.equal((await changePassword(accessToken, { currentPassword: 'wrong-password' })).status, 400);
+  }
+  assert.equal((await changePassword(accessToken, { currentPassword: 'wrong-password' })).status, 429);
 });

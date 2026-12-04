@@ -33,10 +33,10 @@ export function AppShell() {
           ))}
         </nav>
         <div className={styles.actions}>
-          <span className={styles.user}>
-            {user.name}
+          <NavLink to="/account" className={styles.user}>
+            <span className={styles.userName}>{user.name}</span>
             <span className={styles.role}>{user.role}</span>
-          </span>
+          </NavLink>
           <NotificationBell />
           <ThemeToggle />
           <Button variant="secondary" onClick={logout}>

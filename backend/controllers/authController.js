@@ -1,4 +1,4 @@
-import { endSession, refreshSession, startSession } from '../services/authService.js';
+import { changePassword, endSession, refreshSession, startSession } from '../services/authService.js';
 import { sendSuccess } from '../utils/response.js';
 import { appConfig } from '../config/appConfig.js';
 
@@ -37,6 +37,10 @@ export async function login(req, res, next) {
   } catch (error) {
     next(error);
   }
+}
+
+export async function updatePassword(req, res) {
+  return sendSession(req, res, await changePassword(req.user, req.body), 'password changed');
 }
 
 export async function refresh(req, res, next) {

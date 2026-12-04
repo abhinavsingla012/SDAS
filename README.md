@@ -121,6 +121,7 @@ The default base URL is `http://localhost:3000/api/v1`. Send JSON bodies with `C
 | Method | Path under `/api/v1` | Access and input |
 | --- | --- | --- |
 | POST | `/auth/login` | Public. Send `email` and `password`. Returns `data.user` and `data.accessToken` and sets the refresh cookie. |
+| POST | `/auth/password` | Signed-in staff. Send `currentPassword` and a different `newPassword` (8+ characters). Revokes existing refresh tokens and returns a fresh session. |
 | POST | `/auth/refresh` | Send the refresh cookie to renew the session. |
 | POST | `/auth/logout` | Send the refresh cookie to end the session. |
 | GET | `/students` | Paginated roster. Supports the filters below. |

@@ -13,7 +13,7 @@ const hashToken = (token) => crypto.createHash('sha256').update(token).digest('h
 
 const invalidSession = () => new AppError('Session expired. Please log in again.', 401);
 
-const publicUser = (user) => ({ id: user.id, name: user.name, role: user.role });
+const publicUser = (user) => ({ id: user.id, name: user.name, email: user.email, role: user.role });
 
 async function authenticate({ email, password }) {
   const user = await User.findOne({ email }).lean();
@@ -74,6 +74,18 @@ async function revokeFamily(familyId, now) {
 
 export async function startSession(credentials) {
   const user = await authenticate(credentials);
+  return buildSession(user, await issueRefreshToken(user.id));
+}
+
+export async function changePassword(user, { currentPassword, newPassword }) {
+  if (!(await bcrypt.compare(currentPassword, user.password))) {
+    throw new AppError('Current password is incorrect', 400);
+  }
+
+  user.password = newPassword;
+  await user.save();
+  await RefreshToken.updateMany({ userId: user.id, revokedAt: null }, { revokedAt: new Date() });
+  await logAuditEvent({ actor: user, action: 'PASSWORD_CHANGED', entityType: 'user', entityId: user.id });
   return buildSession(user, await issueRefreshToken(user.id));
 }
 
