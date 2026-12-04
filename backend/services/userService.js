@@ -18,11 +18,7 @@ export async function createStaff({ currentUser, payload }) {
   // Ensure counter is synced with the highest existing user ID
   const maxUser = await User.findOne().sort({ id: -1 }).select('id').lean();
   const maxId = maxUser?.id ?? 0;
-  await Counter.findOneAndUpdate(
-    { key: 'user_id', value: { $lt: maxId } },
-    { $set: { value: maxId } },
-    { upsert: true }
-  );
+  await Counter.updateOne({ key: 'user_id' }, { $max: { value: maxId } }, { upsert: true });
 
   // Get next numeric ID (now guaranteed to be above all existing IDs)
   const id = await getNextSequence('user_id');
