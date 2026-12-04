@@ -1,19 +1,23 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { studentListQuery } from '../../api/students.js';
 import { counselorsQuery } from '../../api/users.js';
 import { useAuth } from '../../auth/AuthContext.js';
 import { Button } from '../../design/components/Button.jsx';
 import { EmptyState } from '../../design/components/EmptyState.jsx';
-import { PageHeader } from '../../design/components/PageHeader.jsx';
 import { Spinner } from '../../design/components/Spinner.jsx';
 import { cx } from '../../design/cx.js';
+import { useMediaQuery } from '../../lib/useMediaQuery.js';
+import { SavedViews } from './SavedViews.jsx';
 import { StudentFilters } from './StudentFilters.jsx';
+import { StudentRecordPanel } from './StudentRecordPanel.jsx';
+import { StudentsSummary } from './StudentsSummary.jsx';
 import { StudentTable } from './StudentTable.jsx';
 import { useStudentFilters } from './useStudentFilters.js';
 import styles from './StudentsPage.module.css';
 
 const PAGE_SIZE = 20;
+const PANEL_QUERY = '(min-width: 1200px)';
 
 export function StudentsPage() {
   const { user } = useAuth();
@@ -21,6 +25,8 @@ export function StudentsPage() {
   const { filters, update, hasFilters } = filterState;
   const isAdmin = user.role === 'admin';
   const counselors = useQuery({ ...counselorsQuery(), enabled: isAdmin });
+  const showPanel = useMediaQuery(PANEL_QUERY);
+  const [selectedId, setSelectedId] = useState(null);
 
   const { data, error, isPending, isPlaceholderData } = useQuery({
     ...studentListQuery({
@@ -44,46 +50,72 @@ export function StudentsPage() {
     if (pageOutOfRange) update({ page: lastPage > 1 ? lastPage : '' }, { replace: true });
   }, [pageOutOfRange, lastPage, update]);
 
+  const counselorName = (id) => {
+    if (!id) return 'Unassigned';
+    if (!isAdmin) return user.name;
+    return counselors.data?.find((c) => c.id === id)?.name ?? `Counselor #${id}`;
+  };
+
+  const students = data?.data ?? [];
+  const selected = showPanel ? (students.find((s) => s.id === selectedId) ?? students[0]) : null;
+  const first = meta ? (meta.page - 1) * meta.limit + 1 : 0;
+
   return (
     <>
-      <PageHeader
-        title="Students"
-        description={isAdmin ? 'Every student in the system.' : 'Students assigned to you.'}
-      />
-      <StudentFilters {...filterState} counselors={isAdmin ? (counselors.data ?? []) : null} />
+      <StudentsSummary isAdmin={isAdmin} />
+      <div className={styles.toolbar}>
+        <StudentFilters {...filterState} counselors={isAdmin ? (counselors.data ?? []) : null} />
+        <SavedViews user={user} filters={filters} update={update} />
+      </div>
 
-      {isPending && <Spinner label="Loading students" />}
-      {error && (
-        <EmptyState tone="error" title="Couldn’t load students">
-          {error.message}
-        </EmptyState>
-      )}
-      {data && data.data.length === 0 && (
-        <EmptyState title={hasFilters ? 'No students match these filters' : 'No students yet'}>
-          {hasFilters && 'Try removing a filter or searching for a different name.'}
-        </EmptyState>
-      )}
-      {data && data.data.length > 0 && (
-        <div className={cx(styles.results, isPlaceholderData && styles.stale)} aria-busy={isPlaceholderData}>
-          <p className={styles.count}>
-            {meta.total} {meta.total === 1 ? 'student' : 'students'}
-          </p>
-          <StudentTable students={data.data} />
-          {meta.totalPages > 1 && (
-            <nav className={styles.pagination} aria-label="Pagination">
-              <Button variant="secondary" disabled={!meta.hasPreviousPage} onClick={() => update({ page: meta.page - 1 })}>
-                Previous
-              </Button>
-              <span>
-                Page {meta.page} of {meta.totalPages}
-              </span>
-              <Button variant="secondary" disabled={!meta.hasNextPage} onClick={() => update({ page: meta.page + 1 })}>
-                Next
-              </Button>
-            </nav>
+      <div className={cx(styles.layout, selected && styles.withPanel)}>
+        <div className={styles.main}>
+          {isPending && <Spinner label="Loading students" />}
+          {error && (
+            <EmptyState tone="error" title="Couldn’t load students">
+              {error.message}
+            </EmptyState>
+          )}
+          {data && students.length === 0 && (
+            <EmptyState title={hasFilters ? 'No students match these filters' : 'No students yet'}>
+              {hasFilters && 'Try removing a filter or searching for a different name.'}
+            </EmptyState>
+          )}
+          {students.length > 0 && (
+            <div className={cx(styles.results, isPlaceholderData && styles.stale)} aria-busy={isPlaceholderData}>
+              <StudentTable
+                students={students}
+                counselorName={isAdmin ? counselorName : null}
+                selectedId={selected?.id}
+                onSelect={showPanel ? setSelectedId : null}
+              />
+              <div className={styles.footer}>
+                <p>
+                  Showing {first}–{first + students.length - 1} of {meta.total} · tinted cells add points to the risk score
+                </p>
+                {meta.totalPages > 1 && (
+                  <nav className={styles.pagination} aria-label="Pagination">
+                    <Button variant="secondary" disabled={!meta.hasPreviousPage} onClick={() => update({ page: meta.page - 1 })}>
+                      Previous
+                    </Button>
+                    <span>
+                      Page {meta.page} of {meta.totalPages}
+                    </span>
+                    <Button variant="secondary" disabled={!meta.hasNextPage} onClick={() => update({ page: meta.page + 1 })}>
+                      Next
+                    </Button>
+                  </nav>
+                )}
+              </div>
+            </div>
           )}
         </div>
-      )}
+        {selected && (
+          <div className={styles.panel}>
+            <StudentRecordPanel key={selected.id} student={selected} counselorName={counselorName(selected.assignedCounselorId)} />
+          </div>
+        )}
+      </div>
     </>
   );
 }

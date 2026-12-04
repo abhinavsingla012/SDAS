@@ -1,0 +1,27 @@
+.spark {
+  display: block;
+  overflow: visible;
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-opacity: 0.5;
+  stroke-width: 1.5;
+}
+
+.high {
+  fill: var(--chart-risk-high);
+}
+
+.medium {
+  fill: var(--chart-risk-medium);
+}
+
+.low {
+  fill: var(--chart-risk-low);
+}
+
+.none {
+  color: var(--color-text-subtle);
+}

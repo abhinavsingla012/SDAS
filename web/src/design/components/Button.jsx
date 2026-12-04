@@ -1,6 +1,7 @@
 import { cx } from '../cx.js';
 import styles from './Button.module.css';
 
-export function Button({ variant = 'primary', type = 'button', className, ...props }) {
-  return <button type={type} className={cx(styles.button, styles[variant], className)} {...props} />;
+export function Button({ as: Component = 'button', variant = 'primary', className, ...props }) {
+  const buttonProps = Component === 'button' ? { type: 'button', ...props } : props;
+  return <Component className={cx(styles.button, styles[variant], className)} {...buttonProps} />;
 }
