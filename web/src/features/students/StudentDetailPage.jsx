@@ -1,10 +1,11 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router';
 import { interventionListQuery } from '../../api/interventions.js';
 import { riskHistoryQuery, studentQuery } from '../../api/students.js';
 import { counselorsQuery } from '../../api/users.js';
 import { useAuth } from '../../auth/AuthContext.js';
-import { Badge, RiskBadge } from '../../design/components/Badge.jsx';
+import { RiskBadge } from '../../design/components/Badge.jsx';
 import { Card } from '../../design/components/Card.jsx';
 import { EmptyState } from '../../design/components/EmptyState.jsx';
 import { PageHeader } from '../../design/components/PageHeader.jsx';
@@ -13,8 +14,10 @@ import { AssignCounselorForm } from './AssignCounselorForm.jsx';
 import { InterventionTimeline } from './InterventionTimeline.jsx';
 import { LogInterventionForm } from './LogInterventionForm.jsx';
 import { MetricsForm } from './MetricsForm.jsx';
+import { RiskScale } from './RiskScale.jsx';
 import { RiskTrendChart } from './RiskTrendChart.jsx';
 import { getGuidance } from './riskGuidance.js';
+import { ScoreBuildUp } from './ScoreBuildUp.jsx';
 import styles from './StudentDetailPage.module.css';
 
 const AREA_LABELS = { rural: 'Rural', 'semi-urban': 'Semi-urban', urban: 'Urban' };
@@ -27,9 +30,9 @@ function counselorName(student, user, counselors) {
   return counselors?.find((c) => c.id === student.assignedCounselorId)?.name ?? `Counselor #${student.assignedCounselorId}`;
 }
 
-function Section({ title, children }) {
+function Section({ title, id, children }) {
   return (
-    <Card className={styles.section}>
+    <Card className={styles.section} id={id}>
       <h2 className={styles.sectionTitle}>{title}</h2>
       {children}
     </Card>
@@ -45,6 +48,11 @@ export function StudentDetailPage() {
   const history = useQuery(riskHistoryQuery(studentId));
   const interventions = useQuery(interventionListQuery({ studentId, sort: '-date', limit: 50 }));
   const counselors = useQuery({ ...counselorsQuery(), enabled: user.role === 'admin' });
+  const loaded = Boolean(student.data);
+
+  useEffect(() => {
+    if (loaded && location.hash === '#log') document.getElementById('log')?.scrollIntoView();
+  }, [loaded, location.hash]);
 
   const backLink = (
     <Link to={`/students${location.state?.listSearch ?? ''}`} className={styles.back}>
@@ -95,19 +103,9 @@ export function StudentDetailPage() {
 
       <div className={styles.columns}>
         <div className={styles.column}>
-          <Section title="Risk factors">
-            {s.riskFactors.length ? (
-              <ul className={styles.factors}>
-                {s.riskFactors.map((factor) => (
-                  <li key={factor.key} className={styles.factor}>
-                    <span>{factor.label}</span>
-                    <Badge tone={factor.severity}>{factor.severity === 'high' ? 'Major' : 'Moderate'}</Badge>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className={styles.muted}>No risk factors apply right now.</p>
-            )}
+          <Section title="Score build-up">
+            <RiskScale score={s.riskScore} />
+            <ScoreBuildUp student={s} />
           </Section>
 
           <Section title="Suggested next steps">
@@ -153,7 +151,7 @@ export function StudentDetailPage() {
             </Section>
           )}
 
-          <Section title="Interventions">
+          <Section title="Interventions" id="log">
             <LogInterventionForm studentId={s.id} suggestedType={guidance[0].type} />
             <hr className={styles.divider} />
             {interventions.isPending && <Spinner label="Loading interventions" />}

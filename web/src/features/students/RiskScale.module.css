@@ -1,0 +1,38 @@
+.scale {
+  position: relative;
+  height: 32px;
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.track {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  left: 0;
+  height: 6px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--chart-risk-low) 40%, transparent) 0 var(--medium),
+    color-mix(in srgb, var(--chart-risk-medium) 40%, transparent) var(--medium) var(--high),
+    color-mix(in srgb, var(--chart-risk-high) 40%, transparent) var(--high)
+  );
+}
+
+.marker {
+  position: absolute;
+  top: 2px;
+  width: 3px;
+  height: 18px;
+  background: var(--color-text);
+  transform: translateX(-50%);
+}
+
+.tick {
+  position: absolute;
+  top: 18px;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  font-stretch: var(--stretch-figure);
+  font-weight: 600;
+  transform: translateX(-50%);
+}
