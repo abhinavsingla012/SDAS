@@ -35,7 +35,7 @@ npm run start-server
 npm run dev
 ```
 
-Open [the local sign-in page](http://localhost:5173/login). For the seeded development database, sign in with **admin@sdas.com** and **admin123**. To try the counselor workflow with a password you choose, open **Counselors**, add a counselor, assign a student, then sign in as that counselor.
+Open [the local sign-in page](http://localhost:5173/login). For the seeded development database, sign in with **admin@sdas.com** and **admin123**. Seeded demo accounts and passwords are public and must never exist in a deployed or shared database, so create production staff accounts separately with private passwords. To try the counselor workflow with a password you choose, open **Counselors**, add a counselor, assign a student, then sign in as that counselor.
 
 The API listens on port 3000 after MongoDB connects. Vite proxies `/api` and `/socket.io` to that port. Use the Vite URL to access the interface.
 
@@ -84,7 +84,7 @@ The attendance simulator adds a chosen number of **percentage points** to every 
 
 ## Architecture and data
 
-The browser runs a React 19 single-page app built with Vite. React Router handles navigation, TanStack Query caches server data, Chart.js renders charts, and CSS Modules style components. The Express 5 API and Socket.IO share one Node HTTP server. Mongoose persists records in MongoDB.
+The browser runs a React 19 single-page app built with Vite. React Router handles navigation, TanStack Query caches server data, and CSS Modules style components. Chart.js renders the student risk-trend chart, while dashboard and analytics charts use HTML and CSS. The Express 5 API and Socket.IO share one Node HTTP server. Mongoose persists records in MongoDB.
 
 | Location | Responsibility |
 | --- | --- |
@@ -95,7 +95,7 @@ The browser runs a React 19 single-page app built with Vite. React Router handle
 | [backend/routes](backend/routes), [validators](backend/validators), [middleware](backend/middleware), [controllers](backend/controllers) | Endpoint definitions, input checks, authorization, and HTTP responses. |
 | [backend/services](backend/services), [domain](backend/domain), [models](backend/models) | Roster scoping, business operations, scoring rules, and database schemas. |
 | [backend/config](backend/config), [utils](backend/utils) | Environment loading, database connection, logging, response formatting, pagination, and sorting. |
-| [backend/seed.js](backend/seed.js), [data](backend/data) | The seed script generates the demo database. The JSON files are separate repository data files. |
+| [backend/seed.js](backend/seed.js) | The seed script generates the demo database. |
 | [backend/tests](backend/tests), [CI workflow](.github/workflows/ci.yml) | Backend tests and automated checks. Web tests live beside their implementation. |
 
 **Stored records.** A `User` holds staff identity, role, and a bcrypt password hash. A `Student` holds demographics, academic metrics, counselor and intervention references, and the indexed risk score and band. An `Intervention` records its student, author, type, note, and date. A `RiskSnapshot` records score, band, attendance, GPA, timestamp, and reason (`seed` or `metrics_update`). MongoDB references link records internally. Student, user, and intervention workflows use numeric IDs.
