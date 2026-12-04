@@ -5,6 +5,7 @@ import {
   calculateDropoutProbability,
   calculateRiskScore,
   getRiskLevel,
+  getScoreBreakdown,
 } from '../domain/risk.js';
 
 const baseline = {
@@ -54,4 +55,45 @@ test('assessRisk bundles score, level, factors and probability', () => {
   assert.equal(result.riskScore, 75);
   assert.equal(result.riskLevel, 'high');
   assert.deepEqual(result.riskFactors.map((factor) => factor.key), ['attendance', 'academics', 'economic']);
+});
+
+test('score breakdown sums to the score at threshold edges and with a partial scholarship deduction', () => {
+  const cases = [
+    [baseline, 0],
+    [{ attendance: 60, gpa: 5, distanceFromSchool: 5 }, 35],
+    [{ attendance: 75, gpa: 6.5, distanceFromSchool: 10 }, 18],
+    [{ attendance: 85, gpa: 7.5, distanceFromSchool: 20 }, 6],
+    [{ parentEducation: 'primary', hasScholarship: true }, 0],
+  ];
+
+  for (const [overrides, expected] of cases) {
+    const student = { ...baseline, ...overrides };
+    assert.equal(getScoreBreakdown(student).reduce((sum, { points }) => sum + points, 0), expected);
+    assert.equal(calculateRiskScore(student), expected);
+  }
+
+  assert.deepEqual(getScoreBreakdown({ ...baseline, parentEducation: 'primary', hasScholarship: true }).at(-1),
+    { key: 'scholarship', points: -3 });
+});
+
+test('score breakdown reports each rule in order', () => {
+  const student = {
+    attendance: 59,
+    gpa: 4.9,
+    economicStatus: 'low',
+    distanceFromSchool: 21,
+    previousFailures: 3,
+    parentEducation: 'none',
+    hasScholarship: true,
+  };
+
+  assert.deepEqual(getScoreBreakdown(student), [
+    { key: 'attendance', points: 35 },
+    { key: 'academics', points: 25 },
+    { key: 'economic', points: 15 },
+    { key: 'commute', points: 10 },
+    { key: 'history', points: 10 },
+    { key: 'parentEducation', points: 5 },
+    { key: 'scholarship', points: -5 },
+  ]);
 });
