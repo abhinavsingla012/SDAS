@@ -106,9 +106,8 @@ export async function updateStudent({ currentUser, id, payload, io }) {
   return withRiskDetails(student.toJSON());
 }
 
-export async function listStudents({ currentUser, query }) {
+function buildStudentFilters(currentUser, query) {
   const filters = {};
-  const options = parseListOptions(query, STUDENT_SORT_FIELDS, 'id');
 
   if (currentUser?.role === 'counselor') {
     filters.assignedCounselor = currentUser._id;
@@ -130,6 +129,20 @@ export async function listStudents({ currentUser, query }) {
     if (query.gpaMin) filters.gpa.$gte = Number(query.gpaMin);
     if (query.gpaMax) filters.gpa.$lte = Number(query.gpaMax);
   }
+
+  return filters;
+}
+
+export function getStudentsForExport({ currentUser, query }) {
+  const filters = buildStudentFilters(currentUser, query);
+  const { sort } = parseListOptions(query, STUDENT_SORT_FIELDS, 'id');
+
+  return Student.find(filters).sort(sort).populate('assignedCounselor', 'name').lean();
+}
+
+export async function listStudents({ currentUser, query }) {
+  const filters = buildStudentFilters(currentUser, query);
+  const options = parseListOptions(query, STUDENT_SORT_FIELDS, 'id');
 
   const [items, total] = await Promise.all([
     Student.find(filters)

@@ -29,3 +29,19 @@ export const riskHistoryQuery = (id) =>
 export async function updateStudentMetrics(id, metrics) {
   return (await request(`/students/${id}`, { method: 'PATCH', body: metrics })).data;
 }
+
+export async function exportStudents(params) {
+  const response = await request(withQuery('/students/export', params), { raw: true });
+  const filename = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1];
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename || 'students.csv';
+  document.body.append(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+}
