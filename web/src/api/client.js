@@ -79,11 +79,11 @@ export async function renewSession() {
 }
 
 export async function request(path, options = {}) {
-  const response = await send(path, options);
-  if (response.status !== 401 || options.auth === false) {
-    return parse(response);
+  let response = await send(path, options);
+  if (response.status === 401 && options.auth !== false) {
+    await renewSession();
+    response = await send(path, options);
   }
 
-  await renewSession();
-  return parse(await send(path, options));
+  return options.raw && response.ok ? response : parse(response);
 }

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { studentListQuery } from '../../api/students.js';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { exportStudents, studentListQuery } from '../../api/students.js';
 import { counselorsQuery } from '../../api/users.js';
 import { useAuth } from '../../auth/AuthContext.js';
 import { Button } from '../../design/components/Button.jsx';
 import { EmptyState } from '../../design/components/EmptyState.jsx';
+import { FormError } from '../../design/components/FormError.jsx';
 import { Spinner } from '../../design/components/Spinner.jsx';
 import { cx } from '../../design/cx.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
@@ -28,17 +29,18 @@ export function StudentsPage() {
   const showPanel = useMediaQuery(PANEL_QUERY);
   const [selectedId, setSelectedId] = useState(null);
 
+  const rosterParams = {
+    search: filters.q,
+    riskLevel: filters.risk,
+    area: filters.area,
+    economicStatus: filters.income,
+    assignedCounselorId: isAdmin ? filters.counselor : undefined,
+    sort: filters.sort,
+  };
+  const exportMutation = useMutation({ mutationFn: exportStudents });
+
   const { data, error, isPending, isPlaceholderData } = useQuery({
-    ...studentListQuery({
-      search: filters.q,
-      riskLevel: filters.risk,
-      area: filters.area,
-      economicStatus: filters.income,
-      assignedCounselorId: isAdmin ? filters.counselor : undefined,
-      sort: filters.sort,
-      page: filters.page,
-      limit: PAGE_SIZE,
-    }),
+    ...studentListQuery({ ...rosterParams, page: filters.page, limit: PAGE_SIZE }),
     placeholderData: keepPreviousData,
   });
 
@@ -66,9 +68,19 @@ export function StudentsPage() {
         <StudentsSummary isAdmin={isAdmin} />
         <div className={styles.toolbar}>
           <StudentFilters {...filterState} counselors={isAdmin ? (counselors.data ?? []) : null} />
-          <SavedViews user={user} filters={filters} update={update} />
+          <div className={styles.toolbarActions}>
+            <SavedViews user={user} filters={filters} update={update} />
+            <Button
+              variant="secondary"
+              disabled={exportMutation.isPending}
+              onClick={() => exportMutation.mutate(rosterParams)}
+            >
+              {exportMutation.isPending ? 'Exporting…' : 'Export CSV'}
+            </Button>
+          </div>
         </div>
 
+        <FormError error={exportMutation.error} />
         {isPending && <Spinner label="Loading students" />}
         {error && (
           <EmptyState tone="error" title="Couldn’t load students">
