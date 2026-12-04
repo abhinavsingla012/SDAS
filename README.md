@@ -6,7 +6,7 @@ SDAS helps school administrators and counselors decide which students to follow 
 
 ## Local setup
 
-Use Node.js **22.22 or later in the 22.x line**, npm, and a running MongoDB instance. CI uses Node 22 and MongoDB 7. Run the following commands from the repository root. The backend and web app each have their own lockfile.
+Use Node.js **24** ([`.nvmrc`](.nvmrc)), npm, and a running MongoDB instance. CI uses the same Node version and MongoDB 7. Run the following commands from the repository root. The backend and web app each have their own lockfile.
 
 ```bash
 npm ci --prefix backend
