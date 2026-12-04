@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node index.js",
     "seed": "node seed.js",
+    "set-password": "node setPassword.js",
     "backfill-risk": "node backfillRisk.js",
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\""
   },
