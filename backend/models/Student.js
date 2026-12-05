@@ -24,6 +24,8 @@ const studentSchema = new Schema(
       type: Number,
       required: true,
       min: 1,
+      max: 12,
+      validate: { validator: Number.isInteger, message: 'Must be a whole number' },
     },
     attendance: {
       type: Number,
@@ -66,6 +68,7 @@ const studentSchema = new Schema(
       type: Number,
       required: true,
       min: 0,
+      validate: { validator: Number.isInteger, message: 'Must be a whole number' },
     },
     hasScholarship: {
       type: Boolean,

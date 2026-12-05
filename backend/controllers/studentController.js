@@ -1,3 +1,4 @@
+import { importStudents } from '../services/studentImportService.js';
 import { getRiskHistory, getStudentById, getStudentsForExport, listStudents, updateStudent, updateStudentStatus } from '../services/studentService.js';
 import { rosterCsv } from '../utils/studentCsv.js';
 import { sendSuccess } from '../utils/response.js';
@@ -62,4 +63,15 @@ export async function patchStudentStatus(req, res) {
     date: req.body.date,
   });
   return sendSuccess(req, res, { data: student, message: 'student status updated' });
+}
+
+export async function postStudentImport(req, res) {
+  if (!req.is('text/csv')) return res.status(415).json({ error: 'Send CSV with Content-Type: text/csv' });
+  const { dryRun = 'true' } = req.query;
+  if (dryRun !== 'true' && dryRun !== 'false') {
+    return res.status(400).json({ error: 'dryRun must be true or false' });
+  }
+  const data = await importStudents({ currentUser: req.user, text: req.body ?? '', dryRun: dryRun === 'true' });
+  if (data.errorCount) return res.status(400).json({ error: 'CSV contains invalid rows', ...data });
+  return sendSuccess(req, res, { data, message: dryRun === 'true' ? 'student import previewed' : 'students imported' });
 }
