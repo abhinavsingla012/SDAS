@@ -130,6 +130,9 @@ The default base URL is `http://localhost:3000/api/v1`. Send JSON bodies with `C
 | PATCH | `/students/:id` | Admin. Supply at least one of `attendance` (0–100), `gpa` (0–10), or `grade` (integer 1–12). |
 | GET | `/interventions` | Paginated records for the roster. Filter by `studentId`, `createdById`, or `type`. |
 | POST | `/interventions` | Send a roster `studentId`, a supported `type`, and a trimmed `note` of 10–2,000 characters. Returns HTTP 201. |
+| POST | `/interventions/bulk` | Log the same intervention for a list of roster `studentIds`. Both logging endpoints accept a `followUpDate` (YYYY-MM-DD) from today up to one year ahead. |
+| PATCH | `/interventions/:id/follow-up` | Admin, author, or assigned counselor. Send `{ "done": true }` or a new `followUpDate` (YYYY-MM-DD). |
+| GET | `/follow-ups` | Roster work queue with per-list totals; students who are no longer enrolled are left out. Supply browser-local `today` (YYYY-MM-DD). Admins can filter by `counselorId`. Overdue notifications are best-effort when the host sleeps. |
 | DELETE | `/interventions/:id` | Admin or original author. Removes the record and its student reference. |
 | GET | `/users/staff` | Admin. Lists counselors with `assignedCount` and `highRiskCount`. |
 | POST | `/users` | Admin. Send `name`, `email`, `password` (8+ characters), and optional `role` (`counselor` by default, or `admin`). |

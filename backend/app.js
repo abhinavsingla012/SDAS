@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import studentRoutes from './routes/studentRoutes.js';
+import followUpRoutes from './routes/followUpRoutes.js';
 import interventionRoutes from './routes/interventionRoutes.js';
 import auditLogRoutes from './routes/auditLogRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
@@ -72,6 +73,7 @@ export function createApp() {
   app.use('/api/v1/users', userRoutes);
   app.use('/api/v1/students', studentRoutes);
   app.use('/api/v1/interventions', interventionRoutes);
+  app.use('/api/v1/follow-ups', followUpRoutes);
   app.use('/api/v1/audit-logs', auditLogRoutes);
   app.use('/api/v1/notifications', notificationRoutes);
   app.use('/api/v1/analytics', analyticsRoutes);

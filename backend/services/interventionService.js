@@ -142,6 +142,7 @@ function buildIntervention(student, currentUser, payload) {
     createdBy: currentUser?._id || null,
     createdById: currentUser?.id || null,
     createdByName: currentUser?.name || null,
+    followUpDate: payload.followUpDate,
     type: payload.type,
     note: payload.note.trim(),
   });
