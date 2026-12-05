@@ -1,3 +1,4 @@
+import { followUpKeys } from '../../api/followUps.js';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { studentKeys } from '../../api/students.js';
@@ -16,6 +17,7 @@ export function AssignCounselorForm({ student, counselors }) {
     mutationFn: assignCounselor,
     onSuccess: () =>
       Promise.all([
+        queryClient.invalidateQueries({ queryKey: followUpKeys.all }),
         queryClient.invalidateQueries({ queryKey: studentKeys.all }),
         queryClient.invalidateQueries({ queryKey: userKeys.all }),
       ]),

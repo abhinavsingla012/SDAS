@@ -1,3 +1,5 @@
+import { followUpDateBounds } from '../../lib/localDate.js';
+import { followUpKeys } from '../../api/followUps.js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createInterventionsBulk, interventionKeys } from '../../api/interventions.js';
 import { studentKeys } from '../../api/students.js';
@@ -15,6 +17,7 @@ export function BulkActionDialog({ action, studentIds, counselors, onClose, onSu
   const mutation = useMutation({
     mutationFn: assigning ? assignCounselorBulk : createInterventionsBulk,
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: followUpKeys.all });
       queryClient.invalidateQueries({ queryKey: studentKeys.all });
       queryClient.invalidateQueries({ queryKey: assigning ? userKeys.all : interventionKeys.all });
     },
@@ -37,7 +40,12 @@ export function BulkActionDialog({ action, studentIds, counselors, onClose, onSu
     const counselor = form.get('counselorId');
     const payload = assigning
       ? { studentIds, counselorId: counselor === '' ? null : Number(counselor) }
-      : { studentIds, type: form.get('type'), note: form.get('note') };
+      : {
+          studentIds,
+          type: form.get('type'),
+          note: form.get('note'),
+          followUpDate: form.get('followUpDate') || undefined,
+        };
     mutation.mutate(payload, { onSuccess: reportSuccess });
   }
 
@@ -57,6 +65,7 @@ export function BulkActionDialog({ action, studentIds, counselors, onClose, onSu
               ))}
             </Field>
             <Field as="textarea" label="Note" name="note" required minLength={10} maxLength={2000} placeholder="What was discussed or agreed?" />
+            <Field label="Follow up on" name="followUpDate" type="date" {...followUpDateBounds()} />
           </>
         )}
         <FormError error={mutation.error} />

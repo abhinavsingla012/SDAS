@@ -1,3 +1,4 @@
+import { followUpKeys } from '../api/followUps.js';
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
@@ -21,7 +22,7 @@ export function useRealtime(userId) {
 
     socket.on('connect', () => {
       renewed = false;
-      invalidate(notificationKeys.all);
+      invalidate(notificationKeys.all, followUpKeys.all);
     });
 
     socket.on('connect_error', () => {
@@ -35,12 +36,13 @@ export function useRealtime(userId) {
 
     socket.on('notification_received', (note) => {
       invalidate(notificationKeys.all);
-      if (note.data?.studentId) invalidate(studentKeys.all);
+      if (note.data?.studentId) invalidate(studentKeys.all, followUpKeys.all);
+      if (note.type === 'FOLLOW_UP') invalidate(followUpKeys.all);
       toast({ title: note.title, message: note.message, tone: TONES[note.type] });
     });
-    socket.on('intervention_logged', () => invalidate(interventionKeys.all, studentKeys.all));
-    socket.on('student_assigned', () => invalidate(studentKeys.all, userKeys.all));
-    socket.on('student_unassigned', () => invalidate(studentKeys.all, userKeys.all));
+    socket.on('intervention_logged', () => invalidate(interventionKeys.all, studentKeys.all, followUpKeys.all));
+    socket.on('student_assigned', () => invalidate(studentKeys.all, userKeys.all, followUpKeys.all));
+    socket.on('student_unassigned', () => invalidate(studentKeys.all, userKeys.all, followUpKeys.all));
 
     return () => socket.disconnect();
   }, [queryClient, userId]);
