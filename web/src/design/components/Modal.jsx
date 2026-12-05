@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef } from 'react';
+import { cx } from '../cx.js';
 import styles from './Modal.module.css';
 
-export function Modal({ open, onClose, title, children }) {
+export function Modal({ open, onClose, title, wide = false, children }) {
   const ref = useRef(null);
   const titleId = useId();
 
@@ -14,7 +15,7 @@ export function Modal({ open, onClose, title, children }) {
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={cx(styles.dialog, wide && styles.wide)}
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(event) => event.target === ref.current && onClose()}

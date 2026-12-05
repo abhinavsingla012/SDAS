@@ -6,6 +6,9 @@ import { logInfo } from '../utils/logger.js';
 import { logAuditEvent } from './auditLogService.js';
 import { Notification } from '../models/Notification.js';
 import { Counter, getNextSequence } from '../models/Counter.js';
+import { planAssignments, RISK_WEIGHTS } from '../domain/caseload.js';
+
+const PLAN_LIMIT = 100;
 
 export async function createStaff({ currentUser, payload }) {
   const { name, email, password, role = 'counselor' } = payload;
@@ -59,6 +62,14 @@ export async function listStaff() {
           _id: '$assignedCounselorId',
           assignedCount: { $sum: 1 },
           highRiskCount: { $sum: { $cond: [{ $eq: ['$riskLevel', 'high'] }, 1, 0] } },
+          load: {
+            $sum: {
+              $switch: {
+                branches: Object.entries(RISK_WEIGHTS).map(([level, weight]) => ({ case: { $eq: ['$riskLevel', level] }, then: weight })),
+                default: 0,
+              },
+            },
+          },
         },
       },
     ]),
@@ -69,7 +80,47 @@ export async function listStaff() {
     ...counselor,
     assignedCount: rosterById.get(counselor.id)?.assignedCount ?? 0,
     highRiskCount: rosterById.get(counselor.id)?.highRiskCount ?? 0,
+    load: rosterById.get(counselor.id)?.load ?? 0,
   }));
+}
+
+export async function getAssignmentPlan() {
+  const unassigned = { assignedCounselorId: null, enrollmentStatus: ENROLLED_FILTER };
+  const [counselors, students, unassignedTotal] = await Promise.all([
+    listStaff(),
+    Student.find(unassigned)
+      .sort({ riskScore: -1, id: 1 })
+      .limit(PLAN_LIMIT)
+      .select('-_id id name grade riskScore riskLevel')
+      .lean(),
+    Student.countDocuments(unassigned),
+  ]);
+  const plan = planAssignments(counselors, students);
+  return {
+    counselors,
+    students: students.map((student, index) => ({ ...student, counselorId: plan[index].counselorId })),
+    unassignedTotal,
+  };
+}
+
+export async function applyAssignmentPlan({ currentUser, assignments, io }) {
+  const students = await findBulkStudents(assignments.map(({ studentId }) => studentId));
+  const taken = students.filter((student) => student.assignedCounselorId !== null || student.enrollmentStatus !== 'enrolled');
+  if (taken.length) {
+    throw new AppError(`Students already have a counselor or are no longer enrolled: ${taken.map(({ id }) => id).join(', ')}`, 409);
+  }
+
+  const byCounselor = Map.groupBy(assignments, ({ counselorId }) => counselorId);
+  const counselors = await User.find({ id: { $in: [...byCounselor.keys()] }, role: 'counselor' }).select('id').lean();
+  const missing = [...byCounselor.keys()].filter((id) => !counselors.some((counselor) => counselor.id === id));
+  if (missing.length) {
+    throw new AppError(`Counselors not found: ${missing.join(', ')}`, 404);
+  }
+
+  for (const [counselorId, group] of byCounselor) {
+    await assignStudentsToCounselor({ currentUser, payload: { counselorId, studentIds: group.map(({ studentId }) => studentId) }, io });
+  }
+  return { assigned: assignments.length, counselors: byCounselor.size };
 }
 
 export async function assignStudentToCounselor({ currentUser, studentId, counselorId, io }) {

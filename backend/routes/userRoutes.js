@@ -1,8 +1,13 @@
 import express from 'express';
-import { assignStudent, assignStudents, getStaff, addStaff } from '../controllers/userController.js';
+import { addStaff, applyPlan, assignStudent, assignStudents, getPlan, getStaff } from '../controllers/userController.js';
 import { protect, restrictTo } from '../middleware/authMiddleware.js';
 import { validateRequest } from '../middleware/validateRequest.js';
-import { assignStudentValidator, bulkAssignValidator, createStaffValidator } from '../validators/userValidators.js';
+import {
+  assignmentPlanValidator,
+  assignStudentValidator,
+  bulkAssignValidator,
+  createStaffValidator,
+} from '../validators/userValidators.js';
 
 const router = express.Router();
 
@@ -14,5 +19,7 @@ router.post('/', createStaffValidator, validateRequest, addStaff);
 router.patch('/assign', assignStudentValidator, validateRequest, assignStudent);
 
 router.patch('/assign/bulk', bulkAssignValidator, validateRequest, assignStudents);
+router.get('/assign/plan', getPlan);
+router.patch('/assign/plan', assignmentPlanValidator, validateRequest, applyPlan);
 
 export default router;

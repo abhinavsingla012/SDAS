@@ -9,6 +9,10 @@
   box-shadow: var(--shadow-popover);
 }
 
+.wide {
+  width: min(720px, calc(100% - 2 * var(--space-4)));
+}
+
 .dialog::backdrop {
   background: rgba(12, 25, 21, 0.55);
 }

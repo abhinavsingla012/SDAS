@@ -24,3 +24,15 @@ export async function createCounselor(payload) {
 export async function assignCounselorBulk(payload) {
   return (await request('/users/assign/bulk', { method: 'PATCH', body: payload })).data;
 }
+
+export const assignmentPlanQuery = () =>
+  queryOptions({
+    queryKey: ['assignment-plan'],
+    queryFn: async () => (await request('/users/assign/plan')).data,
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+
+export async function applyAssignmentPlan(assignments) {
+  return (await request('/users/assign/plan', { method: 'PATCH', body: { assignments } })).data;
+}
