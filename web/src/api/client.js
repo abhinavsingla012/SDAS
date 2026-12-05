@@ -5,10 +5,11 @@ let pendingRefresh = null;
 const expiryListeners = new Set();
 
 export class ApiError extends Error {
-  constructor(message, status) {
+  constructor(message, status, details) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -32,23 +33,23 @@ export function onSessionExpired(listener) {
   return () => expiryListeners.delete(listener);
 }
 
-function send(path, { method = 'GET', body, auth = true }) {
+function send(path, { method = 'GET', body, contentType = 'application/json', auth = true }) {
   const headers = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined) headers['Content-Type'] = contentType;
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   return fetch(`${BASE_URL}${path}`, {
     method,
     headers,
     credentials: 'include',
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : contentType === 'application/json' ? JSON.stringify(body) : body,
   });
 }
 
 async function parse(response) {
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new ApiError(payload?.error || `Request failed with status ${response.status}`, response.status);
+    throw new ApiError(payload?.error || `Request failed with status ${response.status}`, response.status, payload);
   }
   return payload;
 }
