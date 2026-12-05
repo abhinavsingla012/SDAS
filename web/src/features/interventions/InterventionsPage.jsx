@@ -1,3 +1,5 @@
+import { InterventionOutcome } from './InterventionOutcome.jsx';
+import { analyticsKey } from '../../api/analytics.js';
 import { followUpKeys } from '../../api/followUps.js';
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -56,6 +58,7 @@ export function InterventionsPage() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: interventionKeys.all }),
+        queryClient.invalidateQueries({ queryKey: analyticsKey }),
         queryClient.invalidateQueries({ queryKey: followUpKeys.all }),
       ]);
       setPendingDelete(null);
@@ -110,6 +113,7 @@ export function InterventionsPage() {
                 <th scope="col">Type</th>
                 <th scope="col">Note</th>
                 <th scope="col">Logged by</th>
+                <th scope="col">Outcome</th>
                 <th scope="col">
                   <span className="visually-hidden">Actions</span>
                 </th>
@@ -131,6 +135,7 @@ export function InterventionsPage() {
                     <p className={styles.note}>{item.note}</p>
                   </td>
                   <td className={styles.nowrap}>{item.createdByName ?? '—'}</td>
+                  <td><InterventionOutcome item={item} /></td>
                   <td>
                     {canDelete(item) && (
                       <Button variant="ghost" onClick={() => setPendingDelete(item)} aria-label={`Delete intervention for ${item.studentName}`}>

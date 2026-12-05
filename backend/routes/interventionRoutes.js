@@ -6,6 +6,7 @@ import {
   postIntervention,
   postBulkInterventions,
   removeIntervention,
+  patchInterventionOutcome,
 } from '../controllers/interventionController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { validateRequest } from '../middleware/validateRequest.js';
@@ -15,6 +16,7 @@ import {
   interventionIdParamValidator,
   listInterventionsValidator,
   updateFollowUpValidator,
+  updateOutcomeValidator,
 } from '../validators/interventionValidators.js';
 
 const router = express.Router();
@@ -27,6 +29,7 @@ router.patch('/:id/follow-up', interventionIdParamValidator, updateFollowUpValid
   const data = await updateFollowUp(req.user, Number(req.params.id), req.body);
   return sendSuccess(req, res, { data });
 });
+router.patch('/:id/outcome', interventionIdParamValidator, updateOutcomeValidator, validateRequest, patchInterventionOutcome);
 router.delete('/:id', interventionIdParamValidator, validateRequest, removeIntervention);
 
 router.post('/bulk', bulkInterventionValidator, validateRequest, postBulkInterventions);

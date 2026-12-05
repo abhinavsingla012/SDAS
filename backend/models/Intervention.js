@@ -7,6 +7,8 @@ const { Schema } = mongoose;
 
 export const INTERVENTION_TYPES = ['counselling', 'parent_meeting', 'academic_support', 'financial_aid', 'mentorship'];
 
+export const INTERVENTION_OUTCOMES = ['improved', 'no_change', 'worse'];
+
 const interventionSchema = new Schema(
   {
     id: {
@@ -54,6 +56,9 @@ const interventionSchema = new Schema(
       required: true,
       trim: true,
     },
+    riskScoreAtLog: { type: Number, min: 0, max: 100, default: null },
+    outcome: { type: String, enum: INTERVENTION_OUTCOMES, default: null },
+    outcomeRecordedAt: { type: Date, default: null },
     followUpDate: { type: Date, default: null },
     followUpDoneAt: { type: Date, default: null },
     followUpNotifiedAt: { type: Date, default: null },

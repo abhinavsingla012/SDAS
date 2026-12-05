@@ -3,7 +3,7 @@ import { request, withQuery } from './client.js';
 import { studentKeys } from './students.js';
 
 // Nested under the students key, so every mutation that invalidates students refreshes analytics too.
-const analyticsKey = [...studentKeys.all, 'analytics'];
+export const analyticsKey = [...studentKeys.all, 'analytics'];
 
 export const analyticsOverviewQuery = (filters) =>
   queryOptions({
@@ -23,4 +23,10 @@ export const analyticsOutcomesQuery = (filters) =>
   queryOptions({
     queryKey: [...analyticsKey, 'outcomes', filters],
     queryFn: async () => (await request(withQuery('/analytics/outcomes', filters))).data,
+  });
+
+export const analyticsInterventionsQuery = (filters) =>
+  queryOptions({
+    queryKey: [...analyticsKey, 'interventions', filters],
+    queryFn: async () => (await request(withQuery('/analytics/interventions', filters))).data,
   });

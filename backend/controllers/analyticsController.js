@@ -1,5 +1,5 @@
 import { matchedData } from 'express-validator';
-import { getOutcomes, getOverview, simulateAttendanceGain } from '../services/analyticsService.js';
+import { getInterventionAnalytics, getOutcomes, getOverview, simulateAttendanceGain } from '../services/analyticsService.js';
 import { sendSuccess } from '../utils/response.js';
 
 export async function overview(req, res, next) {
@@ -23,4 +23,9 @@ export async function attendanceSimulation(req, res, next) {
 export async function outcomes(req, res) {
   const data = await getOutcomes({ currentUser: req.user, query: matchedData(req) });
   sendSuccess(req, res, { data, message: 'analytics outcomes' });
+}
+
+export async function interventionAnalytics(req, res) {
+  const data = await getInterventionAnalytics({ currentUser: req.user, query: matchedData(req) });
+  sendSuccess(req, res, { data, message: 'analytics interventions' });
 }

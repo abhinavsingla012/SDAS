@@ -1,3 +1,4 @@
+import { InterventionOutcome } from '../interventions/InterventionOutcome.jsx';
 import { Badge } from '../../design/components/Badge.jsx';
 import { formatDate } from '../../lib/formatDate.js';
 import { INTERVENTION_TYPE_LABELS } from '../../lib/interventionTypes.js';
@@ -14,6 +15,7 @@ export function InterventionTimeline({ interventions }) {
           </div>
           <p className={styles.note}>{item.note}</p>
           {item.createdByName && <p className={styles.meta}>Logged by {item.createdByName}</p>}
+          <InterventionOutcome item={item} />
         </li>
       ))}
     </ol>

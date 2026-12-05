@@ -134,6 +134,7 @@ The default base URL is `http://localhost:3000/api/v1`. Send JSON bodies with `C
 | POST | `/interventions` | Send a roster `studentId`, a supported `type`, and a trimmed `note` of 10–2,000 characters. Returns HTTP 201. |
 | POST | `/interventions/bulk` | Log the same intervention for a list of roster `studentIds`. Both logging endpoints accept a `followUpDate` (YYYY-MM-DD) from today up to one year ahead. |
 | PATCH | `/interventions/:id/follow-up` | Admin, author, or assigned counselor. Send `{ "done": true }` or a new `followUpDate` (YYYY-MM-DD). |
+| PATCH | `/interventions/:id/outcome` | Admin, author, or assigned counselor. Send only `outcome` with `improved`, `no_change`, `worse`, or `null` to clear it. |
 | GET | `/follow-ups` | Roster work queue with per-list totals; students who are no longer enrolled are left out. Supply browser-local `today` (YYYY-MM-DD). Admins can filter by `counselorId`. Overdue notifications are best-effort when the host sleeps. |
 | DELETE | `/interventions/:id` | Admin or original author. Removes the record and its student reference. |
 | GET | `/users/staff` | Admin. Lists counselors with `assignedCount` and `highRiskCount`. |
@@ -141,6 +142,7 @@ The default base URL is `http://localhost:3000/api/v1`. Send JSON bodies with `C
 | PATCH | `/users/assign` | Admin. Send `studentId` and `counselorId`. Use `null` for the latter to unassign. |
 | GET | `/analytics/overview` | Roster totals, breakdowns by area, grade, and economic status, and factor frequencies among high-risk students. |
 | GET | `/analytics/outcomes` | Roster outcomes by exit risk band, with dropout rates and a separate count for exits missing risk. |
+| GET | `/analytics/interventions` | Roster intervention counts and ratings by type. For entries at least 30 days old with a baseline, measured change uses the latest score recorded after logging and within 60 days. Accepts the analytics cohort filters. |
 | GET | `/analytics/attendance-simulation` | Same cohort filters as overview, plus required integer `gain` of 1–50. |
 | GET | `/notifications` | Current user's newest 50 notifications and unread count across the inbox. |
 | PATCH | `/notifications/:id/read` | Mark one personal notification read using its MongoDB ObjectId. |
