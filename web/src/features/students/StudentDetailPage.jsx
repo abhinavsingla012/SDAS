@@ -18,6 +18,7 @@ import { RiskScale } from './RiskScale.jsx';
 import { RiskTrendChart } from './RiskTrendChart.jsx';
 import { getGuidance } from './riskGuidance.js';
 import { ScoreBuildUp } from './ScoreBuildUp.jsx';
+import { StudentStatus } from './StudentStatus.jsx';
 import styles from './StudentDetailPage.module.css';
 
 const AREA_LABELS = { rural: 'Rural', 'semi-urban': 'Semi-urban', urban: 'Urban' };
@@ -126,6 +127,7 @@ export function StudentDetailPage() {
 
         <div className={styles.column}>
           <Section title="Profile">
+            <StudentStatus key={s.id} student={s} />
             <dl className={styles.details}>
               {[
                 ['Counselor', counselorName(s, user, counselors.data)],
