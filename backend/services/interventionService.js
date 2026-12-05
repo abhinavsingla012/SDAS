@@ -44,7 +44,7 @@ export async function listInterventions({ currentUser, query }) {
   ]);
 
   return {
-    items,
+    items: items.map((item) => ({ riskScoreAtLog: null, outcome: null, outcomeRecordedAt: null, ...item })),
     meta: buildPaginationMeta(total, options),
   };
 }
@@ -142,6 +142,7 @@ function buildIntervention(student, currentUser, payload) {
     createdBy: currentUser?._id || null,
     createdById: currentUser?.id || null,
     createdByName: currentUser?.name || null,
+    riskScoreAtLog: student.riskScore,
     followUpDate: payload.followUpDate,
     type: payload.type,
     note: payload.note.trim(),
@@ -212,4 +213,26 @@ export async function createBulkInterventions({ currentUser, payload, io }) {
     io?.to(`user:${admins[index].id}`).emit('notification_received', notification);
   });
   return interventions;
+}
+
+export async function updateInterventionOutcome(currentUser, id, outcome) {
+  const intervention = await Intervention.findOne({ id }).populate('student', 'assignedCounselor');
+  if (!intervention) throw new AppError('Intervention not found', 404);
+
+  if (currentUser.role !== 'admin' && intervention.createdById !== currentUser.id
+      && !currentUser._id.equals(intervention.student?.assignedCounselor)) {
+    throw new AppError('You are not authorized to update this outcome', 403);
+  }
+
+  const outcomeRecordedAt = outcome === null ? null : new Date();
+  const updated = await Intervention.findOneAndUpdate(
+    { _id: intervention._id }, { outcome, outcomeRecordedAt }, { returnDocument: 'after' },
+  );
+  if (!updated) throw new AppError('Intervention not found', 404);
+
+  await logAuditEvent({
+    actor: currentUser, action: 'INTERVENTION_OUTCOME_RECORDED', entityType: 'intervention',
+    entityId: id, metadata: { outcome, outcomeRecordedAt },
+  });
+  return updated;
 }

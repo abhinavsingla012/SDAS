@@ -3,6 +3,7 @@ import {
   createIntervention,
   deleteIntervention,
   listInterventions,
+  updateInterventionOutcome,
 } from '../services/interventionService.js';
 import { sendSuccess } from '../utils/response.js';
 
@@ -57,4 +58,9 @@ export async function postBulkInterventions(req, res) {
     io: req.app.get('io'),
   });
   return sendSuccess(req, res, { statusCode: 201, data });
+}
+
+export async function patchInterventionOutcome(req, res) {
+  const data = await updateInterventionOutcome(req.user, Number(req.params.id), req.body.outcome);
+  return sendSuccess(req, res, { data });
 }

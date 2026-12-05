@@ -1,6 +1,6 @@
 import { bulkStudentIds } from './bulkStudentIds.js';
 import { body, param, query } from 'express-validator';
-import { INTERVENTION_TYPES } from '../models/Intervention.js';
+import { INTERVENTION_OUTCOMES, INTERVENTION_TYPES } from '../models/Intervention.js';
 
 export const listInterventionsValidator = [
   query('page').optional().isInt({ min: 1 }).withMessage('page must be a positive integer'),
@@ -55,4 +55,11 @@ export const updateFollowUpValidator = [
 export const listFollowUpsValidator = [
   query('today').custom(isCalendarDate).withMessage('today must be a date in YYYY-MM-DD format'),
   query('counselorId').optional().isInt({ min: 1, max: Number.MAX_SAFE_INTEGER }),
+];
+
+export const updateOutcomeValidator = [
+  body().custom((value) =>
+    Object.keys(value ?? {}).length === 1
+    && (value.outcome === null || INTERVENTION_OUTCOMES.includes(value.outcome))
+  ).withMessage('Send only outcome: improved, no_change, worse, or null'),
 ];
