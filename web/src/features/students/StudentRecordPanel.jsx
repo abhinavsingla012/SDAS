@@ -9,6 +9,7 @@ import { INTERVENTION_TYPE_LABELS } from '../../lib/interventionTypes.js';
 import { RiskScale } from './RiskScale.jsx';
 import { ScoreBuildUp } from './ScoreBuildUp.jsx';
 import { ScoreTrend } from './ScoreTrend.jsx';
+import { StudentStatus } from './StudentStatus.jsx';
 import styles from './StudentRecordPanel.module.css';
 
 const LEVEL_LABELS = { high: 'High risk', medium: 'Medium risk', low: 'Low risk' };
@@ -52,6 +53,7 @@ export function StudentRecordPanel({ student, counselorName }) {
         </p>
       </div>
       <RiskScale score={student.riskScore} />
+      <StudentStatus key={student.id} student={student} />
 
       <div className={styles.actions}>
         <Button as={Link} to={`/students/${student.id}`} state={linkState}>

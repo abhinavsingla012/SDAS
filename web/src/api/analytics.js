@@ -18,3 +18,9 @@ export const attendanceSimulationQuery = (filters, gain) =>
     queryFn: async () => (await request(withQuery('/analytics/attendance-simulation', { ...filters, gain }))).data,
     placeholderData: keepPreviousData,
   });
+
+export const analyticsOutcomesQuery = (filters) =>
+  queryOptions({
+    queryKey: [...analyticsKey, 'outcomes', filters],
+    queryFn: async () => (await request(withQuery('/analytics/outcomes', filters))).data,
+  });

@@ -47,6 +47,7 @@ export function StudentsPage() {
     area: filters.area,
     economicStatus: filters.income,
     assignedCounselorId: isAdmin ? filters.counselor : undefined,
+    status: filters.status,
     sort: filters.sort,
   };
   const exportMutation = useMutation({ mutationFn: exportStudents });

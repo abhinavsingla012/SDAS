@@ -45,3 +45,7 @@ export async function exportStudents(params) {
     setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 }
+
+export async function updateStudentStatus(id, payload) {
+  return (await request(`/students/${id}/status`, { method: 'PATCH', body: payload })).data;
+}

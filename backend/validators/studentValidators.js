@@ -1,6 +1,8 @@
 import { body, param, query } from 'express-validator';
+import { ENROLLMENT_STATUSES } from '../models/Student.js';
 
 export const exportStudentsValidator = [
+  query('status').optional().isIn([...ENROLLMENT_STATUSES, 'all']).withMessage(`status must be one of: ${[...ENROLLMENT_STATUSES, 'all'].join(', ')}`),
   query('sort').optional().isString().trim(),
   query('search').optional().isString().trim(),
   query('area').optional().isString().trim(),
@@ -33,4 +35,12 @@ export const updateStudentValidator = [
   body('grade').optional().isInt({ min: 1, max: 12 }).withMessage('grade must be between 1 and 12').toInt(),
   body().custom((value) => ['attendance', 'gpa', 'grade'].some((key) => value?.[key] !== undefined))
     .withMessage('Provide at least one of attendance, gpa or grade'),
+];
+
+export const updateStudentStatusValidator = [
+  body('status').isIn(ENROLLMENT_STATUSES).withMessage(`status must be one of: ${ENROLLMENT_STATUSES.join(', ')}`),
+  body('date').optional().isString().bail().isISO8601({ strict: true }).bail()
+    .custom((value) => Number.isFinite(Date.parse(value)) && Date.parse(value) <= Date.now())
+    .withMessage('Date must be valid and cannot be in the future')
+    .toDate(),
 ];

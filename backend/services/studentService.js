@@ -1,4 +1,4 @@
-import { Student } from '../models/Student.js';
+import { ENROLLED_FILTER, Student } from '../models/Student.js';
 import { RiskSnapshot } from '../models/RiskSnapshot.js';
 import { Notification } from '../models/Notification.js';
 import { AppError } from '../middleware/errorMiddleware.js';
@@ -28,6 +28,7 @@ const STUDENT_SORT_FIELDS = new Set([
 export function withRiskDetails(student) {
   return {
     ...student,
+    enrollmentStatus: student.enrollmentStatus ?? 'enrolled',
     riskFactors: getRiskFactors(student),
     scoreBreakdown: getScoreBreakdown(student),
     dropoutProbability: calculateDropoutProbability(student.riskScore),
@@ -106,8 +107,42 @@ export async function updateStudent({ currentUser, id, payload, io }) {
   return withRiskDetails(student.toJSON());
 }
 
+export async function updateStudentStatus({ currentUser, id, status, date = new Date() }) {
+  const student = await Student.findOne({ id });
+  if (!student) throw new AppError('Student not found', 404);
+  assertCanAccess(currentUser, student);
+
+  const from = student.enrollmentStatus ?? 'enrolled';
+  if (from === status) throw new AppError('Student already has this status', 400);
+
+  student.enrollmentStatus = status;
+  student.statusChangedAt = status === 'enrolled' ? null : date;
+
+  if (status === 'enrolled') {
+    student.riskScoreAtExit = null;
+    student.riskLevelAtExit = null;
+  } else if (from === 'enrolled') {
+    student.riskScoreAtExit = student.riskScore;
+    student.riskLevelAtExit = student.riskLevel;
+  }
+
+  await student.save();
+
+  await logAuditEvent({
+    actor: currentUser,
+    action: 'STUDENT_STATUS_CHANGED',
+    entityType: 'student',
+    entityId: id,
+    metadata: { from, to: status, date, riskScoreAtExit: student.riskScoreAtExit },
+  });
+
+  return withRiskDetails(student.toObject());
+}
+
 function buildStudentFilters(currentUser, query) {
   const filters = {};
+  const status = query.status ?? 'enrolled';
+  if (status !== 'all') filters.enrollmentStatus = status === 'enrolled' ? ENROLLED_FILTER : status;
 
   if (currentUser?.role === 'counselor') {
     filters.assignedCounselor = currentUser._id;

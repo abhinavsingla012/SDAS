@@ -109,3 +109,44 @@
   color: var(--color-text-subtle);
   font-size: var(--text-xs);
 }
+
+.outcomes {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  min-width: 0;
+}
+
+.outcomeBands {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.outcomeTrack {
+  height: var(--space-2);
+  margin-top: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.outcomeTrack > div {
+  height: 100%;
+}
+
+.outcomeTable table {
+  width: 100%;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: var(--text-xs);
+  margin-top: var(--space-2);
+}
+
+.outcomeTable td,
+.outcomeTable th {
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}

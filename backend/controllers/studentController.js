@@ -1,4 +1,4 @@
-import { getRiskHistory, getStudentById, getStudentsForExport, listStudents, updateStudent } from '../services/studentService.js';
+import { getRiskHistory, getStudentById, getStudentsForExport, listStudents, updateStudent, updateStudentStatus } from '../services/studentService.js';
 import { rosterCsv } from '../utils/studentCsv.js';
 import { sendSuccess } from '../utils/response.js';
 
@@ -52,4 +52,14 @@ export async function getStudentRiskHistory(req, res, next) {
   } catch (error) {
     next(error);
   }
+}
+
+export async function patchStudentStatus(req, res) {
+  const student = await updateStudentStatus({
+    currentUser: req.user,
+    id: Number(req.params.id),
+    status: req.body.status,
+    date: req.body.date,
+  });
+  return sendSuccess(req, res, { data: student, message: 'student status updated' });
 }

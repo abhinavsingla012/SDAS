@@ -1,6 +1,7 @@
 import { Button } from '../../design/components/Button.jsx';
 import { cx } from '../../design/cx.js';
 import { SearchInput } from './SearchInput.jsx';
+import { ENROLLMENT_LABELS } from './enrollmentStatuses.js';
 import styles from './StudentFilters.module.css';
 
 const RISK_OPTIONS = [
@@ -11,6 +12,7 @@ const RISK_OPTIONS = [
 ];
 
 const SELECTS = [
+  { key: 'status', label: 'Status', options: [...Object.entries(ENROLLMENT_LABELS), ['all', 'All']] },
   { key: 'area', label: 'Area', options: [['', 'Any'], ['rural', 'Rural'], ['semi-urban', 'Semi-urban'], ['urban', 'Urban']] },
   { key: 'income', label: 'Income', options: [['', 'Any'], ['low', 'Low'], ['mid', 'Middle'], ['high', 'High']] },
 ];

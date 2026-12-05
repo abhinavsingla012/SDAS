@@ -1,11 +1,12 @@
 import express from 'express';
-import { exportStudents, getStudent, getStudentRiskHistory, getStudents, patchStudent } from '../controllers/studentController.js';
+import { exportStudents, getStudent, getStudentRiskHistory, getStudents, patchStudent, patchStudentStatus } from '../controllers/studentController.js';
 import { validateRequest } from '../middleware/validateRequest.js';
 import {
   exportStudentsValidator,
   listStudentsValidator,
   studentIdParamValidator,
   updateStudentValidator,
+  updateStudentStatusValidator,
 } from '../validators/studentValidators.js';
 import { protect, restrictTo } from '../middleware/authMiddleware.js';
 
@@ -17,6 +18,7 @@ router.get('/', listStudentsValidator, validateRequest, getStudents);
 router.get('/export', exportStudentsValidator, validateRequest, exportStudents);
 router.get('/:id', studentIdParamValidator, validateRequest, getStudent);
 router.get('/:id/risk-history', studentIdParamValidator, validateRequest, getStudentRiskHistory);
+router.patch('/:id/status', studentIdParamValidator, updateStudentStatusValidator, validateRequest, patchStudentStatus);
 router.patch('/:id', restrictTo('admin'), studentIdParamValidator, updateStudentValidator, validateRequest, patchStudent);
 
 export default router;

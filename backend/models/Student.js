@@ -2,6 +2,9 @@ import mongoose from 'mongoose';
 import './User.js';
 import { calculateRiskScore, getRiskLevel, RISK_LEVELS } from '../domain/risk.js';
 
+export const ENROLLMENT_STATUSES = ['enrolled', 'dropped_out', 'transferred', 'graduated'];
+export const ENROLLED_FILTER = { $in: ['enrolled', null] };
+
 const { Schema } = mongoose;
 
 const studentSchema = new Schema(
@@ -82,6 +85,15 @@ const studentSchema = new Schema(
       type: Number,
       default: null,
     },
+    enrollmentStatus: {
+      type: String,
+      enum: ENROLLMENT_STATUSES,
+      default: 'enrolled',
+      index: true,
+    },
+    statusChangedAt: { type: Date, default: null },
+    riskScoreAtExit: { type: Number, min: 0, max: 100, default: null },
+    riskLevelAtExit: { type: String, enum: RISK_LEVELS, default: null },
     // Derived from the fields above on every validate. Stored so the API can
     // filter, sort and aggregate by risk instead of computing it in the browser.
     riskScore: {
