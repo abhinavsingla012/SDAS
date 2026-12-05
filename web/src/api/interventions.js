@@ -23,3 +23,7 @@ export async function deleteIntervention(id) {
 export async function createInterventionsBulk(payload) {
   return (await request('/interventions/bulk', { method: 'POST', body: payload })).data;
 }
+
+export async function updateInterventionOutcome({ id, outcome }) {
+  return (await request(`/interventions/${id}/outcome`, { method: 'PATCH', body: { outcome } })).data;
+}

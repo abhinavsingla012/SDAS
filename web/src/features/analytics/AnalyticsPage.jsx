@@ -15,6 +15,7 @@ import { AREA_LABELS, INCOME_LABELS, percent } from '../../lib/cohortLabels.js';
 import { AttendanceSimulator } from './AttendanceSimulator.jsx';
 import { buildFindings } from './findings.js';
 import { OutcomesCard } from './OutcomesCard.jsx';
+import { WhatWorksCard } from './WhatWorksCard.jsx';
 import styles from './AnalyticsPage.module.css';
 
 const FILTERS = [
@@ -137,6 +138,7 @@ export function AnalyticsPage() {
       )}
 
       <OutcomesCard filters={filters} />
+      <WhatWorksCard filters={filters} />
     </>
   );
 }

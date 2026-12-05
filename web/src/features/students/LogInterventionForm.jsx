@@ -1,3 +1,4 @@
+import { analyticsKey } from '../../api/analytics.js';
 import { followUpDateBounds } from '../../lib/localDate.js';
 import { followUpKeys } from '../../api/followUps.js';
 import { useRef } from 'react';
@@ -19,6 +20,7 @@ export function LogInterventionForm({ studentId, suggestedType }) {
       formRef.current.reset();
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: interventionKeys.all }),
+        queryClient.invalidateQueries({ queryKey: analyticsKey }),
         queryClient.invalidateQueries({ queryKey: followUpKeys.all }),
       ]);
     },
