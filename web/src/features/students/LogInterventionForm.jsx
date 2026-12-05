@@ -1,3 +1,5 @@
+import { followUpDateBounds } from '../../lib/localDate.js';
+import { followUpKeys } from '../../api/followUps.js';
 import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createIntervention, interventionKeys } from '../../api/interventions.js';
@@ -15,14 +17,22 @@ export function LogInterventionForm({ studentId, suggestedType }) {
     mutationFn: createIntervention,
     onSuccess: () => {
       formRef.current.reset();
-      return queryClient.invalidateQueries({ queryKey: interventionKeys.all });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: interventionKeys.all }),
+        queryClient.invalidateQueries({ queryKey: followUpKeys.all }),
+      ]);
     },
   });
 
   function handleSubmit(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    mutation.mutate({ studentId, type: form.get('type'), note: form.get('note') });
+    mutation.mutate({
+      studentId,
+      type: form.get('type'),
+      note: form.get('note'),
+      followUpDate: form.get('followUpDate') || undefined,
+    });
   }
 
   return (
@@ -35,6 +45,7 @@ export function LogInterventionForm({ studentId, suggestedType }) {
         ))}
       </Field>
       <Field as="textarea" label="Note" name="note" required minLength={10} maxLength={2000} placeholder="What was discussed or agreed?" />
+      <Field label="Follow up on" name="followUpDate" type="date" {...followUpDateBounds()} />
       <FormError error={mutation.error} />
       <div className={styles.formActions}>
         <Button type="submit" disabled={mutation.isPending}>

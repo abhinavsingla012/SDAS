@@ -18,7 +18,7 @@ const notificationSchema = new Schema(
     type: {
       type: String,
       required: true,
-      enum: ['ASSIGNMENT', 'INTERVENTION', 'RISK_ALERT', 'SYSTEM'],
+      enum: ['ASSIGNMENT', 'INTERVENTION', 'RISK_ALERT', 'FOLLOW_UP', 'SYSTEM'],
     },
     title: {
       type: String,

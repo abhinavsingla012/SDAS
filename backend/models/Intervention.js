@@ -54,6 +54,9 @@ const interventionSchema = new Schema(
       required: true,
       trim: true,
     },
+    followUpDate: { type: Date, default: null },
+    followUpDoneAt: { type: Date, default: null },
+    followUpNotifiedAt: { type: Date, default: null },
     date: {
       type: Date,
       required: true,
@@ -66,6 +69,8 @@ const interventionSchema = new Schema(
     timestamps: true,
   }
 );
+
+interventionSchema.index({ followUpDoneAt: 1, followUpDate: 1 });
 
 interventionSchema.pre('save', async function assignNumericId() {
   if (!this.isNew || this.id) {

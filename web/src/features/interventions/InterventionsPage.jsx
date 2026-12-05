@@ -1,3 +1,4 @@
+import { followUpKeys } from '../../api/followUps.js';
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
@@ -53,7 +54,10 @@ export function InterventionsPage() {
   const removal = useMutation({
     mutationFn: deleteIntervention,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: interventionKeys.all });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: interventionKeys.all }),
+        queryClient.invalidateQueries({ queryKey: followUpKeys.all }),
+      ]);
       setPendingDelete(null);
     },
   });

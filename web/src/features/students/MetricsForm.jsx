@@ -1,3 +1,4 @@
+import { followUpKeys } from '../../api/followUps.js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { studentKeys, updateStudentMetrics } from '../../api/students.js';
 import { Button } from '../../design/components/Button.jsx';
@@ -10,7 +11,10 @@ export function MetricsForm({ student }) {
 
   const mutation = useMutation({
     mutationFn: (metrics) => updateStudentMetrics(student.id, metrics),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: studentKeys.all }),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: studentKeys.all }),
+      queryClient.invalidateQueries({ queryKey: followUpKeys.all }),
+    ]),
   });
 
   function handleSubmit(event) {

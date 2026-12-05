@@ -1,3 +1,4 @@
+import { FollowUpQueue } from './FollowUpQueue.jsx';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { analyticsOverviewQuery } from '../../api/analytics.js';
@@ -65,6 +66,8 @@ export function DashboardPage() {
           )}
         </StatRow>
       )}
+
+      <FollowUpQueue />
 
       <div className={styles.grid}>
         <Card>
