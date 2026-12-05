@@ -3,7 +3,7 @@ import { RiskSnapshot } from '../models/RiskSnapshot.js';
 import { Notification } from '../models/Notification.js';
 import { AppError } from '../middleware/errorMiddleware.js';
 import { buildPaginationMeta, escapeRegex, parseListOptions } from '../utils/queryBuilder.js';
-import { calculateDropoutProbability, getRiskFactors, getScoreBreakdown } from '../domain/risk.js';
+import { calculateDropoutProbability, getRiskFactors, getRiskLevers, getScoreBreakdown } from '../domain/risk.js';
 import { logInfo } from '../utils/logger.js';
 import { logAuditEvent } from './auditLogService.js';
 
@@ -35,6 +35,10 @@ export function withRiskDetails(student) {
   };
 }
 
+function withStudentDetail(student) {
+  return { ...withRiskDetails(student), riskLevers: getRiskLevers(student) };
+}
+
 function assertCanAccess(currentUser, student) {
   if (currentUser?.role === 'counselor' && String(student.assignedCounselor) !== String(currentUser._id)) {
     throw new AppError('You are not authorized to access this student', 403);
@@ -58,7 +62,7 @@ export async function updateStudent({ currentUser, id, payload, io }) {
   }
 
   if (!Object.keys(changes).length) {
-    return withRiskDetails(student.toJSON());
+    return withStudentDetail(student.toJSON());
   }
 
   await student.save();
@@ -104,7 +108,7 @@ export async function updateStudent({ currentUser, id, payload, io }) {
     },
   });
 
-  return withRiskDetails(student.toJSON());
+  return withStudentDetail(student.toJSON());
 }
 
 export async function updateStudentStatus({ currentUser, id, status, date = new Date() }) {
@@ -136,7 +140,7 @@ export async function updateStudentStatus({ currentUser, id, status, date = new 
     metadata: { from, to: status, date, riskScoreAtExit: student.riskScoreAtExit },
   });
 
-  return withRiskDetails(student.toObject());
+  return withStudentDetail(student.toObject());
 }
 
 function buildStudentFilters(currentUser, query) {
@@ -227,7 +231,7 @@ export async function getStudentById({ currentUser, id }) {
   }
   assertCanAccess(currentUser, student);
 
-  return withRiskDetails(student);
+  return withStudentDetail(student);
 }
 
 export async function getRiskHistory({ currentUser, id }) {

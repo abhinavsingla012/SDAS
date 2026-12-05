@@ -14,6 +14,7 @@ import { AssignCounselorForm } from './AssignCounselorForm.jsx';
 import { InterventionTimeline } from './InterventionTimeline.jsx';
 import { LogInterventionForm } from './LogInterventionForm.jsx';
 import { MetricsForm } from './MetricsForm.jsx';
+import { RiskLevers } from './RiskLevers.jsx';
 import { RiskScale } from './RiskScale.jsx';
 import { RiskTrendChart } from './RiskTrendChart.jsx';
 import { getGuidance } from './riskGuidance.js';
@@ -107,6 +108,10 @@ export function StudentDetailPage() {
           <Section title="Score build-up">
             <RiskScale score={s.riskScore} />
             <ScoreBuildUp student={s} />
+          </Section>
+
+          <Section title="What would lower this risk">
+            <RiskLevers student={s} />
           </Section>
 
           <Section title="Suggested next steps">

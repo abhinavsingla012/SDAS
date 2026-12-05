@@ -3,9 +3,17 @@
 
 export const RISK_LEVELS = ['low', 'medium', 'high'];
 
+// [limit, points]: a value below the limit adds the points of the first tier it falls under.
+const ATTENDANCE_TIERS = [[60, 35], [75, 20], [85, 10]];
+const GPA_TIERS = [[5, 25], [6.5, 15], [7.5, 5]];
+
+function tierPoints(value, tiers) {
+  return tiers.find(([limit]) => value < limit)?.[1] ?? 0;
+}
+
 export function getScoreBreakdown(student) {
-  const attendance = student.attendance < 60 ? 35 : student.attendance < 75 ? 20 : student.attendance < 85 ? 10 : 0;
-  const academics = student.gpa < 5 ? 25 : student.gpa < 6.5 ? 15 : student.gpa < 7.5 ? 5 : 0;
+  const attendance = tierPoints(student.attendance, ATTENDANCE_TIERS);
+  const academics = tierPoints(student.gpa, GPA_TIERS);
   const economic = student.economicStatus === 'low' ? 15 : student.economicStatus === 'mid' ? 5 : 0;
   const distance = student.distanceFromSchool;
   const commute = distance > 20 ? 10 : distance > 10 ? 6 : distance > 5 ? 3 : 0;
@@ -34,6 +42,31 @@ export function getRiskLevel(score) {
   if (score >= 65) return 'high';
   if (score >= 35) return 'medium';
   return 'low';
+}
+
+// The inputs a school can act on: attendance, GPA and a scholarship. Each step is a
+// tier limit the student has not reached yet, rescored with everything else unchanged.
+export function getRiskLevers(student) {
+  const current = calculateRiskScore(student);
+  const rescore = (changes) => {
+    const riskScore = calculateRiskScore({ ...student, ...changes });
+    return { riskScore, riskLevel: getRiskLevel(riskScore), change: riskScore - current };
+  };
+  const steps = (field, tiers) => tiers
+    .filter(([limit]) => student[field] < limit)
+    .map(([limit]) => ({ target: limit, ...rescore({ [field]: limit }) }));
+  const best = (field, tiers) => Math.max(student[field], tiers.at(-1)[0]);
+
+  return {
+    attendance: steps('attendance', ATTENDANCE_TIERS),
+    gpa: steps('gpa', GPA_TIERS),
+    scholarship: student.hasScholarship ? null : rescore({ hasScholarship: true }),
+    allLevers: rescore({
+      attendance: best('attendance', ATTENDANCE_TIERS),
+      gpa: best('gpa', GPA_TIERS),
+      hasScholarship: true,
+    }),
+  };
 }
 
 export const RISK_FACTOR_LABELS = {

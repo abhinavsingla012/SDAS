@@ -663,6 +663,22 @@ test('student detail, list and update return a score breakdown that sums to the 
   }
 });
 
+test('single-student responses include risk levers and the list does not', async () => {
+  const auth = `Bearer ${await login('admin@sdas.com', TEST_ADMIN_PASSWORD)}`;
+  const detail = await request(app).get('/api/v1/students/1').set('Authorization', auth).expect(200);
+  const list = await request(app).get('/api/v1/students?limit=1').set('Authorization', auth).expect(200);
+  const { riskLevers } = detail.body.data;
+  assert.ok(Array.isArray(riskLevers.attendance) && Array.isArray(riskLevers.gpa));
+  assert.ok(riskLevers.allLevers.riskScore <= detail.body.data.riskScore);
+  assert.equal(riskLevers.allLevers.change, riskLevers.allLevers.riskScore - detail.body.data.riskScore);
+  assert.equal(list.body.data[0].riskLevers, undefined);
+
+  const updated = await request(app).patch('/api/v1/students/1').set('Authorization', auth).send({ attendance: 90 }).expect(200);
+  const refetched = await request(app).get('/api/v1/students/1').set('Authorization', auth).expect(200);
+  assert.deepEqual(updated.body.data.riskLevers, refetched.body.data.riskLevers);
+  assert.deepEqual(updated.body.data.riskLevers.attendance, []);
+});
+
 test('student list trend uses the latest snapshot within each of the last six UTC months', async () => {
   const student = await Student.findOne({ id: 1 }).lean();
   const now = new Date();

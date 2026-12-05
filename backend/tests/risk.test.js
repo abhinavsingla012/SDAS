@@ -5,6 +5,7 @@ import {
   calculateDropoutProbability,
   calculateRiskScore,
   getRiskLevel,
+  getRiskLevers,
   getScoreBreakdown,
 } from '../domain/risk.js';
 
@@ -96,4 +97,22 @@ test('score breakdown reports each rule in order', () => {
     { key: 'parentEducation', points: 5 },
     { key: 'scholarship', points: -5 },
   ]);
+});
+
+test('risk levers rescore each attendance and GPA tier the student has not reached, a scholarship, and all together', () => {
+  const levers = getRiskLevers({ ...baseline, attendance: 45, gpa: 4.5, economicStatus: 'low' });
+  const steps = (list) => list.map(({ target, riskScore, riskLevel, change }) => [target, riskScore, riskLevel, change]);
+  assert.deepEqual(steps(levers.attendance), [[60, 60, 'medium', -15], [75, 50, 'medium', -25], [85, 40, 'medium', -35]]);
+  assert.deepEqual(steps(levers.gpa), [[5, 65, 'high', -10], [6.5, 55, 'medium', -20], [7.5, 50, 'medium', -25]]);
+  assert.deepEqual(levers.scholarship, { riskScore: 70, riskLevel: 'high', change: -5 });
+  assert.deepEqual(levers.allLevers, { riskScore: 10, riskLevel: 'low', change: -65 });
+});
+
+test('risk levers skip tiers already reached and an existing scholarship', () => {
+  const partial = getRiskLevers({ ...baseline, attendance: 60, gpa: 7.5 });
+  assert.deepEqual(partial.attendance.map(({ target }) => target), [75, 85]);
+  assert.deepEqual(partial.gpa, []);
+  assert.deepEqual(getRiskLevers({ ...baseline, hasScholarship: true }), {
+    attendance: [], gpa: [], scholarship: null, allLevers: { riskScore: 0, riskLevel: 'low', change: 0 },
+  });
 });
