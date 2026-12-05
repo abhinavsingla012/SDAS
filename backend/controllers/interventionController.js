@@ -1,4 +1,5 @@
 import {
+  createBulkInterventions,
   createIntervention,
   deleteIntervention,
   listInterventions,
@@ -47,4 +48,13 @@ export async function removeIntervention(req, res, next) {
   } catch (error) {
     next(error);
   }
+}
+
+export async function postBulkInterventions(req, res) {
+  const data = await createBulkInterventions({
+    currentUser: req.user,
+    payload: req.body,
+    io: req.app.get('io'),
+  });
+  return sendSuccess(req, res, { statusCode: 201, data });
 }

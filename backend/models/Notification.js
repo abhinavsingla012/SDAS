@@ -30,7 +30,9 @@ const notificationSchema = new Schema(
     },
     data: {
       studentId: { type: Number },
+      studentIds: { type: [Number], default: undefined },
       interventionId: { type: Number },
+      interventionIds: { type: [Number], default: undefined },
     },
     isRead: {
       type: Boolean,

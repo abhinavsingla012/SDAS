@@ -1,3 +1,4 @@
+import { findBulkStudents } from './bulkStudents.js';
 import { Intervention } from '../models/Intervention.js';
 import { Student } from '../models/Student.js';
 import { AppError } from '../middleware/errorMiddleware.js';
@@ -59,21 +60,7 @@ export async function createIntervention({ currentUser, payload, io }) {
     throw new AppError('You are not authorized to log interventions for this student', 403);
   }
 
-  const newIntervention = await Intervention.create({
-    student: student._id,
-    studentId: parsedStudentId,
-    studentName: student.name,
-    createdBy: currentUser?._id || null,
-    createdById: currentUser?.id || null,
-    createdByName: currentUser?.name || null,
-    type: payload.type,
-    note: payload.note.trim(),
-  });
-
-  student.interventions.push(newIntervention._id);
-  await student.save();
-
-  const interventionPayload = newIntervention.toJSON();
+  const interventionPayload = await saveIntervention(buildIntervention(student, currentUser, payload), student);
 
   // Notify Admins
   const admins = await User.find({ role: 'admin', _id: { $ne: currentUser?._id } }).select('_id id').lean();
@@ -92,21 +79,10 @@ export async function createIntervention({ currentUser, payload, io }) {
   );
 
   if (io) {
-    const socketPayload = {
-      ...interventionPayload,
-      createdBy: currentUser?.id || null,
-      at: new Date().toISOString(),
-    };
-
-    // Live update for notifications
     adminNotifications.forEach((note, idx) => {
       io.to(`user:${admins[idx].id}`).emit('notification_received', note);
     });
-
-    if (student.assignedCounselorId) {
-      io.to(`counselor:${student.assignedCounselorId}`).emit('intervention_logged', socketPayload);
-    }
-    io.to('role:admin').emit('intervention_logged', socketPayload);
+    emitIntervention(io, student, currentUser, interventionPayload);
   }
 
   logInfo('Intervention logged', {
@@ -115,17 +91,7 @@ export async function createIntervention({ currentUser, payload, io }) {
     createdBy: currentUser?.id,
   });
 
-  await logAuditEvent({
-    actor: currentUser,
-    action: 'INTERVENTION_CREATED',
-    entityType: 'intervention',
-    entityId: interventionPayload.id,
-    metadata: {
-      studentId: interventionPayload.studentId,
-      studentName: interventionPayload.studentName,
-      type: interventionPayload.type,
-    },
-  });
+  await auditIntervention(currentUser, interventionPayload);
 
   return interventionPayload;
 }
@@ -166,4 +132,83 @@ export async function deleteIntervention({ currentUser, id }) {
       type: deleted.type,
     },
   });
+}
+
+function buildIntervention(student, currentUser, payload) {
+  return new Intervention({
+    student: student._id,
+    studentId: student.id,
+    studentName: student.name,
+    createdBy: currentUser?._id || null,
+    createdById: currentUser?.id || null,
+    createdByName: currentUser?.name || null,
+    type: payload.type,
+    note: payload.note.trim(),
+  });
+}
+
+async function saveIntervention(intervention, student) {
+  await intervention.save();
+  student.interventions.push(intervention._id);
+  await student.save();
+  return intervention.toJSON();
+}
+
+function emitIntervention(io, student, currentUser, interventionPayload) {
+  if (!io) return;
+  const socketPayload = {
+    ...interventionPayload,
+    createdBy: currentUser?.id || null,
+    at: new Date().toISOString(),
+  };
+  if (student.assignedCounselorId) {
+    io.to(`counselor:${student.assignedCounselorId}`).emit('intervention_logged', socketPayload);
+  }
+  io.to('role:admin').emit('intervention_logged', socketPayload);
+}
+
+async function auditIntervention(currentUser, interventionPayload) {
+  await logAuditEvent({
+    actor: currentUser,
+    action: 'INTERVENTION_CREATED',
+    entityType: 'intervention',
+    entityId: interventionPayload.id,
+    metadata: {
+      studentId: interventionPayload.studentId,
+      studentName: interventionPayload.studentName,
+      type: interventionPayload.type,
+    },
+  });
+}
+
+export async function createBulkInterventions({ currentUser, payload, io }) {
+  const students = await findBulkStudents(payload.studentIds);
+  if (currentUser.role === 'counselor'
+      && students.some((student) => String(student.assignedCounselor) !== String(currentUser._id))) {
+    throw new AppError('You are not authorized to log interventions for all of these students', 403);
+  }
+
+  const drafts = students.map((student) => buildIntervention(student, currentUser, payload));
+  await Promise.all([...students, ...drafts].map((doc) => doc.validate()));
+  const interventions = [];
+  for (const [index, student] of students.entries()) {
+    const intervention = await saveIntervention(drafts[index], student);
+    interventions.push(intervention);
+    emitIntervention(io, student, currentUser, intervention);
+    await auditIntervention(currentUser, intervention);
+  }
+
+  const admins = await User.find({ role: 'admin', _id: { $ne: currentUser._id } }).select('_id id').lean();
+  const notifications = await Notification.insertMany(admins.map((admin) => ({
+    recipient: admin._id,
+    sender: currentUser._id,
+    type: 'INTERVENTION',
+    title: 'New Interventions Logged',
+    message: `${currentUser.name} logged a ${payload.type} for ${students.length === 1 ? students[0].name : `${students.length} students`}.`,
+    data: { studentIds: payload.studentIds, interventionIds: interventions.map(({ id }) => id) },
+  })));
+  notifications.forEach((notification, index) => {
+    io?.to(`user:${admins[index].id}`).emit('notification_received', notification);
+  });
+  return interventions;
 }

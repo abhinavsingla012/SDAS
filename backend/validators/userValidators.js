@@ -1,12 +1,19 @@
+import { bulkStudentIds } from './bulkStudentIds.js';
 import { body } from 'express-validator';
 
-export const assignStudentValidator = [
-  body('studentId').isInt({ min: 1 }).withMessage('studentId must be a positive integer'),
+const counselorIdFields = [
   body('counselorId')
     .optional({ values: 'falsy' })
     .isInt({ min: 1 })
     .withMessage('counselorId must be a positive integer'),
 ];
+
+export const assignStudentValidator = [
+  body('studentId').isInt({ min: 1 }).withMessage('studentId must be a positive integer'),
+  ...counselorIdFields,
+];
+
+export const bulkAssignValidator = [bulkStudentIds, ...counselorIdFields];
 
 export const createStaffValidator = [
   body('name').notEmpty().trim().withMessage('Full name is required'),

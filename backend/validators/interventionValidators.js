@@ -1,3 +1,4 @@
+import { bulkStudentIds } from './bulkStudentIds.js';
 import { body, param, query } from 'express-validator';
 import { INTERVENTION_TYPES } from '../models/Intervention.js';
 
@@ -11,14 +12,20 @@ export const listInterventionsValidator = [
   query('dateFrom').optional().isISO8601({ strict: true }).withMessage('dateFrom must be an ISO 8601 date'),
 ];
 
-export const createInterventionValidator = [
-  body('studentId').isInt({ min: 1 }).withMessage('Student ID must be a positive integer'),
+const interventionFields = [
   body('type').isIn(INTERVENTION_TYPES).withMessage(`type must be one of: ${INTERVENTION_TYPES.join(', ')}`),
   body('note')
     .trim()
     .isLength({ min: 10, max: 2000 })
     .withMessage('Note must be between 10 and 2000 characters'),
 ];
+
+export const createInterventionValidator = [
+  body('studentId').isInt({ min: 1 }).withMessage('Student ID must be a positive integer'),
+  ...interventionFields,
+];
+
+export const bulkInterventionValidator = [bulkStudentIds, ...interventionFields];
 
 export const interventionIdParamValidator = [
   param('id').isInt({ min: 1 }).withMessage('Intervention id must be a positive integer'),

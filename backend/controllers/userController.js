@@ -1,4 +1,4 @@
-import { assignStudentToCounselor, listStaff, createStaff } from '../services/userService.js';
+import { assignStudentToCounselor, assignStudentsToCounselor, listStaff, createStaff } from '../services/userService.js';
 import { sendSuccess } from '../utils/response.js';
 
 export async function addStaff(req, res, next) {
@@ -41,4 +41,13 @@ export async function assignStudent(req, res, next) {
   } catch (error) {
     next(error);
   }
+}
+
+export async function assignStudents(req, res) {
+  const data = await assignStudentsToCounselor({
+    currentUser: req.user,
+    payload: req.body,
+    io: req.app.get('io'),
+  });
+  return sendSuccess(req, res, { statusCode: 200, data });
 }
