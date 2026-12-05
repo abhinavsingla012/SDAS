@@ -1,5 +1,6 @@
 .dialog {
   width: min(440px, calc(100% - 2 * var(--space-4)));
+  margin: auto;
   padding: var(--space-5);
   border: 1px solid var(--color-text);
   border-radius: 0;
