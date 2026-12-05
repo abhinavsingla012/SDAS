@@ -138,9 +138,11 @@ The default base URL is `http://localhost:3000/api/v1`. Send JSON bodies with `C
 | PATCH | `/interventions/:id/outcome` | Admin, author, or assigned counselor. Send only `outcome` with `improved`, `no_change`, `worse`, or `null` to clear it. |
 | GET | `/follow-ups` | Roster work queue with per-list totals; students who are no longer enrolled are left out. Supply browser-local `today` (YYYY-MM-DD). Admins can filter by `counselorId`. Overdue notifications are best-effort when the host sleeps. |
 | DELETE | `/interventions/:id` | Admin or original author. Removes the record and its student reference. |
-| GET | `/users/staff` | Admin. Lists counselors with `assignedCount` and `highRiskCount`. |
+| GET | `/users/staff` | Admin. Lists counselors with `assignedCount`, `highRiskCount`, and a risk-weighted `load` (high 3, medium 2, low 1) over enrolled students. |
 | POST | `/users` | Admin. Send `name`, `email`, `password` (8+ characters), and optional `role` (`counselor` by default, or `admin`). |
 | PATCH | `/users/assign` | Admin. Send `studentId` and `counselorId`. Use `null` for the latter to unassign. |
+| GET | `/users/assign/plan` | Admin. Suggests a counselor for each of the 100 highest-risk enrolled students without one: each goes, in turn, to the counselor with the lightest weighted load. Returns `counselors`, `students` (with `counselorId`), and `unassignedTotal`. |
+| PATCH | `/users/assign/plan` | Admin. Send `assignments`: 1–100 `{ studentId, counselorId }` pairs. Rejects the whole request with 409 if any student already has a counselor or is no longer enrolled. One notification per counselor. |
 | GET | `/analytics/overview` | Roster totals, breakdowns by area, grade, and economic status, and factor frequencies among high-risk students. |
 | GET | `/analytics/outcomes` | Roster outcomes by exit risk band, with dropout rates and a separate count for exits missing risk. |
 | GET | `/analytics/interventions` | Roster intervention counts and ratings by type. For entries at least 30 days old with a baseline, measured change uses the latest score recorded after logging and within 60 days. Accepts the analytics cohort filters. |
