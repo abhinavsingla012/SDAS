@@ -1,6 +1,6 @@
 import { findBulkStudents } from './bulkStudents.js';
 import { User } from '../models/User.js';
-import { Student } from '../models/Student.js';
+import { ENROLLED_FILTER, Student } from '../models/Student.js';
 import { AppError } from '../middleware/errorMiddleware.js';
 import { logInfo } from '../utils/logger.js';
 import { logAuditEvent } from './auditLogService.js';
@@ -53,7 +53,7 @@ export async function listStaff() {
   const [counselors, rosters] = await Promise.all([
     User.find({ role: 'counselor' }).select('-_id id name email').sort({ name: 1 }).lean(),
     Student.aggregate([
-      { $match: { assignedCounselorId: { $ne: null } } },
+      { $match: { assignedCounselorId: { $ne: null }, enrollmentStatus: ENROLLED_FILTER } },
       {
         $group: {
           _id: '$assignedCounselorId',

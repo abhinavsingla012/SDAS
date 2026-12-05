@@ -125,6 +125,8 @@ The default base URL is `http://localhost:3000/api/v1`. Send JSON bodies with `C
 | POST | `/auth/refresh` | Send the refresh cookie to renew the session. |
 | POST | `/auth/logout` | Send the refresh cookie to end the session. |
 | GET | `/students` | Paginated roster. Supports the filters below. |
+| GET | `/students/export` | CSV roster. List and export default to enrolled students. Set `status` to `enrolled`, `dropped_out`, `transferred`, `graduated`, or `all`. |
+| PATCH | `/students/:id/status` | Update a roster student's enrolment. Send `status` and an optional past or current ISO `date`. |
 | GET | `/students/:id` | One roster student with score, band, factors, and derived probability. |
 | GET | `/students/:id/risk-history` | Roster student's snapshots, oldest first. |
 | PATCH | `/students/:id` | Admin. Supply at least one of `attendance` (0–100), `gpa` (0–10), or `grade` (integer 1–12). |
@@ -135,6 +137,7 @@ The default base URL is `http://localhost:3000/api/v1`. Send JSON bodies with `C
 | POST | `/users` | Admin. Send `name`, `email`, `password` (8+ characters), and optional `role` (`counselor` by default, or `admin`). |
 | PATCH | `/users/assign` | Admin. Send `studentId` and `counselorId`. Use `null` for the latter to unassign. |
 | GET | `/analytics/overview` | Roster totals, breakdowns by area, grade, and economic status, and factor frequencies among high-risk students. |
+| GET | `/analytics/outcomes` | Roster outcomes by exit risk band, with dropout rates and a separate count for exits missing risk. |
 | GET | `/analytics/attendance-simulation` | Same cohort filters as overview, plus required integer `gain` of 1–50. |
 | GET | `/notifications` | Current user's newest 50 notifications and unread count across the inbox. |
 | PATCH | `/notifications/:id/read` | Mark one personal notification read using its MongoDB ObjectId. |

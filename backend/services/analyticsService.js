@@ -1,5 +1,5 @@
-import { Student } from '../models/Student.js';
-import { calculateRiskScore, getRiskFactors, getRiskLevel, RISK_FACTOR_LABELS } from '../domain/risk.js';
+import { ENROLLED_FILTER, ENROLLMENT_STATUSES, Student } from '../models/Student.js';
+import { calculateRiskScore, getRiskFactors, getRiskLevel, RISK_FACTOR_LABELS, RISK_LEVELS } from '../domain/risk.js';
 
 const GROUPINGS = ['area', 'grade', 'economicStatus'];
 
@@ -47,7 +47,7 @@ function tallyRiskFactors(students) {
 }
 
 export async function getOverview({ currentUser, query }) {
-  const match = scopeFilter(currentUser, query);
+  const match = { ...scopeFilter(currentUser, query), enrollmentStatus: ENROLLED_FILTER };
   const groupStages = Object.fromEntries(
     GROUPINGS.map((field) => [field, [{ $group: { _id: `$${field}`, ...riskBreakdown } }]])
   );
@@ -100,7 +100,7 @@ function summarize(scores) {
 }
 
 export async function simulateAttendanceGain({ currentUser, query }) {
-  const students = await Student.find(scopeFilter(currentUser, query))
+  const students = await Student.find({ ...scopeFilter(currentUser, query), enrollmentStatus: ENROLLED_FILTER })
     .select('attendance gpa economicStatus parentEducation distanceFromSchool previousFailures hasScholarship riskScore -_id')
     .lean();
 
@@ -113,5 +113,34 @@ export async function simulateAttendanceGain({ currentUser, query }) {
     students: students.length,
     before: summarize(students.map((student) => student.riskScore)),
     after: summarize(improved),
+  };
+}
+
+export async function getOutcomes({ currentUser, query }) {
+  const counts = await Student.aggregate([
+    { $match: { ...scopeFilter(currentUser, query), enrollmentStatus: { $in: ENROLLMENT_STATUSES.slice(1) } } },
+    { $group: {
+      _id: { level: '$riskLevelAtExit', status: '$enrollmentStatus' },
+      count: { $sum: 1 },
+    } },
+  ]);
+
+  const countFor = (level, status) => counts.find(({ _id }) => _id.level === level && _id.status === status)?.count ?? 0;
+  const bands = RISK_LEVELS.map((level) => {
+    const droppedOut = countFor(level, 'dropped_out');
+    const graduated = countFor(level, 'graduated');
+    const transferred = countFor(level, 'transferred');
+    const completed = droppedOut + graduated;
+    return { level, droppedOut, graduated, transferred, dropoutRate: completed ? droppedOut / completed : null };
+  });
+  const dropouts = bands.reduce((sum, band) => sum + band.droppedOut, 0);
+  const lowRiskDropouts = bands.find(({ level }) => level === 'low').droppedOut;
+
+  return {
+    bands,
+    dropouts,
+    flaggedBeforeDropout: dropouts ? (dropouts - lowRiskDropouts) / dropouts : null,
+    knownOutcomes: bands.reduce((sum, band) => sum + band.droppedOut + band.graduated + band.transferred, 0),
+    missingRisk: counts.reduce((sum, { _id, count }) => sum + (RISK_LEVELS.includes(_id.level) ? 0 : count), 0),
   };
 }
