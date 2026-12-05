@@ -1,12 +1,11 @@
 import { Intervention } from '../models/Intervention.js';
 import { Notification } from '../models/Notification.js';
-import { Student } from '../models/Student.js';
+import { ENROLLED_FILTER, Student } from '../models/Student.js';
 import { User } from '../models/User.js';
 import { AppError } from '../middleware/errorMiddleware.js';
 import { logAuditEvent } from './auditLogService.js';
 
 const open = { followUpDoneAt: null, followUpDate: { $type: 'date' } };
-const enrolled = { $in: ['enrolled', null] };
 const studentLookup = {
   $lookup: { from: Student.collection.name, localField: 'student', foreignField: '_id', as: 'student' },
 };
@@ -37,7 +36,7 @@ export async function listFollowUps(user, { today, counselorId }) {
       { $match: { ...open, followUpDate: { ...open.followUpDate, $lt: dayOffset(date, 8) } } },
       studentLookup,
       { $unwind: '$student' },
-      { $match: { ...studentScope, 'student.enrollmentStatus': enrolled } },
+      { $match: { ...studentScope, 'student.enrollmentStatus': ENROLLED_FILTER } },
       { $project: {
         _id: 0, interventionId: '$id', studentId: 1, studentName: '$student.name',
         type: 1, followUpDate: 1, riskScore: '$student.riskScore', riskLevel: '$student.riskLevel',
@@ -45,7 +44,7 @@ export async function listFollowUps(user, { today, counselorId }) {
       { $facet: buckets },
     ]),
     Student.aggregate([
-      { $match: { ...scope, enrollmentStatus: enrolled, riskLevel: 'high' } },
+      { $match: { ...scope, enrollmentStatus: ENROLLED_FILTER, riskLevel: 'high' } },
       { $lookup: {
         from: Intervention.collection.name, localField: '_id', foreignField: 'student',
         pipeline: [
@@ -107,7 +106,7 @@ export async function notifyOverdueFollowUps(io, now = new Date()) {
     { $match: pending },
     studentLookup,
     { $unwind: '$student' },
-    { $match: { 'student.enrollmentStatus': enrolled } },
+    { $match: { 'student.enrollmentStatus': ENROLLED_FILTER } },
     { $group: { _id: { $ifNull: ['$student.assignedCounselor', '$createdBy'] }, items: {
       $push: { _id: '$_id', id: '$id', followUpDate: '$followUpDate' },
     } } },
