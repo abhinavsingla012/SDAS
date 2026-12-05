@@ -10,6 +10,7 @@ import { Spinner } from '../../design/components/Spinner.jsx';
 import { cx } from '../../design/cx.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
 import { BulkActionDialog } from './BulkActionDialog.jsx';
+import { StudentImportDialog } from './StudentImportDialog.jsx';
 import { SavedViews } from './SavedViews.jsx';
 import { StudentFilters } from './StudentFilters.jsx';
 import { StudentRecordPanel } from './StudentRecordPanel.jsx';
@@ -30,6 +31,7 @@ export function StudentsPage() {
   const showPanel = useMediaQuery(PANEL_QUERY);
   const [selectedId, setSelectedId] = useState(null);
   const [checkedIds, setCheckedIds] = useState(() => new Set());
+  const [importOpen, setImportOpen] = useState(false);
   const [action, setAction] = useState(null);
   const [status, setStatus] = useState('');
   const rosterKey = JSON.stringify(filters);
@@ -101,6 +103,7 @@ export function StudentsPage() {
             >
               {exportMutation.isPending ? 'Exporting…' : 'Export CSV'}
             </Button>
+            {isAdmin && <Button variant="secondary" onClick={() => setImportOpen(true)}>Import CSV</Button>}
           </div>
         </div>
 
@@ -159,6 +162,7 @@ export function StudentsPage() {
           </div>
         )}
       </div>
+      {isAdmin && importOpen && <StudentImportDialog onClose={() => setImportOpen(false)} />}
       {action && (
         <BulkActionDialog
           action={action}

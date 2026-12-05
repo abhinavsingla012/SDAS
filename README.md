@@ -106,7 +106,7 @@ The browser runs a React 19 single-page app built with Vite. React Router handle
 | [backend/seed.js](backend/seed.js) | The seed script generates the demo database. |
 | [backend/tests](backend/tests), [CI workflow](.github/workflows/ci.yml) | Backend tests and automated checks. Web tests live beside their implementation. |
 
-**Stored records.** A `User` holds staff identity, role, and a bcrypt password hash. A `Student` holds demographics, academic metrics, counselor and intervention references, and the indexed risk score and band. An `Intervention` records its student, author, type, note, and date. A `RiskSnapshot` records score, band, attendance, GPA, timestamp, and reason (`seed` or `metrics_update`). MongoDB references link records internally. Student, user, and intervention workflows use numeric IDs.
+**Stored records.** A `User` holds staff identity, role, and a bcrypt password hash. A `Student` holds demographics, academic metrics, counselor and intervention references, and the indexed risk score and band. An `Intervention` records its student, author, type, note, and date. A `RiskSnapshot` records score, band, attendance, GPA, timestamp, and reason (`seed`, `metrics_update`, or `import`). MongoDB references link records internally. Student, user, and intervention workflows use numeric IDs.
 
 A `Notification` belongs to a recipient and tracks read state. An `AuditLog` records actor, action, entity, outcome, and metadata for events such as logins, metric edits, assignment changes, intervention writes, and denied deletions. A `RefreshToken` stores a token hash, family, expiry, and rotation/revocation state. A `Counter` allocates numeric IDs.
 
@@ -126,6 +126,7 @@ The default base URL is `http://localhost:3000/api/v1`. Send JSON bodies with `C
 | POST | `/auth/logout` | Send the refresh cookie to end the session. |
 | GET | `/students` | Paginated roster. Supports the filters below. |
 | GET | `/students/export` | CSV roster. List and export default to enrolled students. Set `status` to `enrolled`, `dropped_out`, `transferred`, `graduated`, or `all`. |
+| POST | `/students/import` | Admin. Send raw `text/csv` (up to 1 MB and 2,000 rows). Defaults to a preview. Set `dryRun=false` to apply. |
 | PATCH | `/students/:id/status` | Update a roster student's enrolment. Send `status` and an optional past or current ISO `date`. |
 | GET | `/students/:id` | One roster student with score, band, factors, and derived probability. |
 | GET | `/students/:id/risk-history` | Roster student's snapshots, oldest first. |
@@ -148,6 +149,8 @@ The default base URL is `http://localhost:3000/api/v1`. Send JSON bodies with `C
 | PATCH | `/notifications/:id/read` | Mark one personal notification read using its MongoDB ObjectId. |
 | PATCH | `/notifications/read-all` | Mark all personal notifications read. |
 | GET | `/audit-logs` | Admin. Paginated events with optional `action`, `entityType`, `status` (`success` or `failure`), and `actorId` filters. |
+
+**Student CSV import.** Start with an exported roster. Keep the headers ID, Name, Grade, Attendance (%), GPA, Area, Gender, Economic status, Parent education, Distance from school (km), Previous failures, and Scholarship. Columns may be reordered and extra columns are ignored. Leave ID blank to create a student or supply an existing ID to update one. Each ID may appear only once. Enum values and scholarship values are case-insensitive. Scholarship accepts yes/no, true/false, or 1/0. The preview reports changes and validation errors by spreadsheet line. Apply rejects the entire file if any row fails validation.
 
 **Filters and pagination.** Student lists support `search` (case-insensitive name substring), `area`, `economicStatus`, `grade`, `riskLevel`, `assignedCounselorId` (numeric ID or `none`), `attendanceMin`, `attendanceMax`, `gpaMin`, and `gpaMax`. Analytics accepts `area` (`rural`, `semi-urban`, `urban`), `economicStatus` (`low`, `mid`, `high`), and `grade` (1–12). Paginated lists accept `page` (default 1), `limit` (default 20, maximum 100), and comma-separated allowed sort fields. Prefix a field with `-` for descending order. Default sorts are `id` for students, `-id` for interventions, and `-createdAt` for audit logs.
 

@@ -31,7 +31,7 @@ const riskSnapshotSchema = new Schema(
     gpa: Number,
     reason: {
       type: String,
-      enum: ['seed', 'metrics_update'],
+      enum: ['seed', 'metrics_update', 'import'],
       required: true,
     },
     recordedAt: {

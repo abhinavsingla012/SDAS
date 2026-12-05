@@ -49,3 +49,12 @@ export async function exportStudents(params) {
 export async function updateStudentStatus(id, payload) {
   return (await request(`/students/${id}/status`, { method: 'PATCH', body: payload })).data;
 }
+
+export async function importStudents(csv, dryRun) {
+  const { data } = await request(withQuery('/students/import', { dryRun }), {
+    method: 'POST',
+    contentType: 'text/csv',
+    body: csv,
+  });
+  return data;
+}
