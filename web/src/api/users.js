@@ -20,3 +20,7 @@ export async function assignCounselor({ studentId, counselorId }) {
 export async function createCounselor(payload) {
   return (await request('/users', { method: 'POST', body: { ...payload, role: 'counselor' } })).data;
 }
+
+export async function assignCounselorBulk(payload) {
+  return (await request('/users/assign/bulk', { method: 'PATCH', body: payload })).data;
+}

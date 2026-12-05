@@ -26,13 +26,25 @@ function Change({ value }) {
 
 const isPlainClick = (event) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
-export function StudentTable({ students, counselorName, selectedId, onSelect }) {
+export function StudentTable({ students, counselorName, selectedId, onSelect, checkedIds, checkedCount, selectionDisabled, onToggleStudent, onTogglePage }) {
   const { search } = useLocation();
 
   return (
     <Table>
       <thead>
         <tr>
+          <th scope="col" className={styles.checkbox}>
+            <input
+              type="checkbox"
+              aria-label="Select all on this page"
+              checked={checkedCount === students.length}
+              disabled={selectionDisabled}
+              ref={(input) => {
+                if (input) input.indeterminate = checkedCount > 0 && checkedCount < students.length;
+              }}
+              onChange={(event) => onTogglePage(event.target.checked)}
+            />
+          </th>
           <th scope="col">Student</th>
           <th scope="col" className={styles.number}>
             Att.
@@ -61,6 +73,15 @@ export function StudentTable({ students, counselorName, selectedId, onSelect }) 
           const selected = student.id === selectedId;
           return (
             <tr key={student.id} className={cx(selected && styles.selected)}>
+              <td className={styles.checkbox}>
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${student.name}`}
+                  checked={checkedIds.has(student.id)}
+                  disabled={selectionDisabled}
+                  onChange={(event) => onToggleStudent(student.id, event.target.checked)}
+                />
+              </td>
               <td>
                 <Link
                   to={`/students/${student.id}`}

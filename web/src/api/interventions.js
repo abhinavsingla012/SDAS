@@ -19,3 +19,7 @@ export async function createIntervention(payload) {
 export async function deleteIntervention(id) {
   await request(`/interventions/${id}`, { method: 'DELETE' });
 }
+
+export async function createInterventionsBulk(payload) {
+  return (await request('/interventions/bulk', { method: 'POST', body: payload })).data;
+}

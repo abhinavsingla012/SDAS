@@ -1,3 +1,4 @@
+import { findBulkStudents } from './bulkStudents.js';
 import { User } from '../models/User.js';
 import { Student } from '../models/Student.js';
 import { AppError } from '../middleware/errorMiddleware.js';
@@ -169,4 +170,75 @@ export async function assignStudentToCounselor({ currentUser, studentId, counsel
     previousCounselorId,
     student: student.toJSON(),
   };
+}
+
+export async function assignStudentsToCounselor({ currentUser, payload, io }) {
+  const nextCounselorId = payload.counselorId ? Number(payload.counselorId) : null;
+  const students = await findBulkStudents(payload.studentIds);
+  const counselor = nextCounselorId === null
+    ? null
+    : await User.findOne({ id: nextCounselorId, role: 'counselor' });
+  if (nextCounselorId !== null && !counselor) {
+    throw new AppError('Counselor not found', 404);
+  }
+
+  const changed = [];
+  const unchanged = [];
+  const removals = new Map();
+  for (const student of students) {
+    const previousCounselorId = student.assignedCounselorId ?? null;
+    if (previousCounselorId === nextCounselorId) {
+      unchanged.push(student.id);
+      continue;
+    }
+    student.assignedCounselor = counselor?._id ?? null;
+    student.assignedCounselorId = nextCounselorId;
+    changed.push({ student, previousCounselorId });
+    if (previousCounselorId !== null) {
+      if (!removals.has(previousCounselorId)) removals.set(previousCounselorId, []);
+      removals.get(previousCounselorId).push(student);
+    }
+  }
+
+  await Promise.all(changed.map(({ student }) => student.validate()));
+  for (const { student } of changed) await student.save();
+
+  async function notify(recipient, roster, added) {
+    const subject = roster.length === 1 ? roster[0].name : `${roster.length} students`;
+    const notification = await Notification.create({
+      recipient: recipient._id,
+      sender: currentUser._id,
+      type: 'ASSIGNMENT',
+      title: added ? 'Student Assignment' : 'Student Reassignment',
+      message: `${subject} ${added ? 'added to' : 'moved off'} your roster.`,
+      data: { studentIds: roster.map((student) => student.id) },
+    });
+    io?.to(`user:${recipient.id}`).emit('notification_received', notification);
+  }
+
+  if (counselor && changed.length) await notify(counselor, changed.map(({ student }) => student), true);
+  const previousCounselors = await User.find({ id: { $in: [...removals.keys()] } });
+  for (const previous of previousCounselors) await notify(previous, removals.get(previous.id), false);
+
+  for (const { student, previousCounselorId } of changed) {
+    const event = { studentId: student.id, studentName: student.name, at: new Date().toISOString() };
+    if (counselor) {
+      io?.to(`counselor:${counselor.id}`).emit('student_assigned', {
+        ...event, counselorId: counselor.id, counselorName: counselor.name, assignedBy: currentUser.id,
+      });
+    }
+    if (previousCounselorId !== null) {
+      io?.to(`counselor:${previousCounselorId}`).emit('student_unassigned', {
+        ...event, counselorId: previousCounselorId, updatedBy: currentUser.id,
+      });
+    }
+    await logAuditEvent({
+      actor: currentUser,
+      action: 'STUDENT_ASSIGNMENT_UPDATED',
+      entityType: 'student',
+      entityId: student.id,
+      metadata: { previousCounselorId, nextCounselorId },
+    });
+  }
+  return { updated: changed.map(({ student }) => student.id), unchanged };
 }

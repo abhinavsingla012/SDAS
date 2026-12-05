@@ -9,6 +9,7 @@ import { FormError } from '../../design/components/FormError.jsx';
 import { Spinner } from '../../design/components/Spinner.jsx';
 import { cx } from '../../design/cx.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
+import { BulkActionDialog } from './BulkActionDialog.jsx';
 import { SavedViews } from './SavedViews.jsx';
 import { StudentFilters } from './StudentFilters.jsx';
 import { StudentRecordPanel } from './StudentRecordPanel.jsx';
@@ -28,6 +29,17 @@ export function StudentsPage() {
   const counselors = useQuery({ ...counselorsQuery(), enabled: isAdmin });
   const showPanel = useMediaQuery(PANEL_QUERY);
   const [selectedId, setSelectedId] = useState(null);
+  const [checkedIds, setCheckedIds] = useState(() => new Set());
+  const [action, setAction] = useState(null);
+  const [status, setStatus] = useState('');
+  const rosterKey = JSON.stringify(filters);
+  const [previousRosterKey, setPreviousRosterKey] = useState(rosterKey);
+  if (rosterKey !== previousRosterKey) {
+    setPreviousRosterKey(rosterKey);
+    setCheckedIds(new Set());
+    setAction(null);
+    setStatus('');
+  }
 
   const rosterParams = {
     search: filters.q,
@@ -59,6 +71,17 @@ export function StudentsPage() {
   };
 
   const students = data?.data ?? [];
+  const checkedOnPage = students.filter(({ id }) => checkedIds.has(id)).map(({ id }) => id);
+
+  function toggleStudent(id, checked) {
+    setCheckedIds((previous) => {
+      const next = new Set(previous);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
   const selected = showPanel ? (students.find((s) => s.id === selectedId) ?? students[0]) : null;
   const first = meta ? (meta.page - 1) * meta.limit + 1 : 0;
 
@@ -92,9 +115,23 @@ export function StudentsPage() {
             {hasFilters && 'Try removing a filter or searching for a different name.'}
           </EmptyState>
         )}
+        <div role="status">{status}</div>
         {students.length > 0 && (
           <div className={cx(styles.results, isPlaceholderData && styles.stale)} aria-busy={isPlaceholderData}>
+            {checkedOnPage.length > 0 && (
+              <div className={styles.bulkActions}>
+                <span>{checkedOnPage.length} selected</span>
+                {isAdmin && <Button variant="secondary" disabled={!counselors.isSuccess} onClick={() => setAction('assign')}>Assign counselor…</Button>}
+                <Button variant="secondary" onClick={() => setAction('log')}>Log intervention…</Button>
+                <Button variant="secondary" onClick={() => setCheckedIds(new Set())}>Clear selection</Button>
+              </div>
+            )}
             <StudentTable
+              checkedIds={checkedIds}
+              checkedCount={checkedOnPage.length}
+              selectionDisabled={isPlaceholderData}
+              onToggleStudent={toggleStudent}
+              onTogglePage={(checked) => setCheckedIds(new Set(checked ? students.map(({ id }) => id) : []))}
               students={students}
               counselorName={isAdmin ? counselorName : null}
               selectedId={selected?.id}
@@ -121,6 +158,19 @@ export function StudentsPage() {
           </div>
         )}
       </div>
+      {action && (
+        <BulkActionDialog
+          action={action}
+          studentIds={checkedOnPage}
+          counselors={counselors.data ?? []}
+          onClose={() => setAction(null)}
+          onSuccess={(message) => {
+            setCheckedIds(new Set());
+            setAction(null);
+            setStatus(message);
+          }}
+        />
+      )}
       {selected && (
         <div className={styles.panel}>
           <StudentRecordPanel key={selected.id} student={selected} counselorName={counselorName(selected.assignedCounselorId)} />

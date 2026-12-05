@@ -791,3 +791,124 @@ test('student CSV export quotes and escapes formula-like text', async () => {
   const response = await request(app).get(exportPath).set('Authorization', `Bearer ${token}`).expect(200);
   assert.ok(response.text.includes(`\r\n1,"'=Doe, ""Jane""\r\nJr",11,`));
 });
+
+const bulkAssignmentPath = '/api/v1/users/assign/bulk';
+const bulkInterventionPath = '/api/v1/interventions/bulk';
+const bulkNote = { type: 'mentorship', note: '  Discussed a follow-up plan.  ' };
+
+async function assertNoBulkInterventions() {
+  assert.equal(await Intervention.countDocuments(), 0);
+  assert.equal(await Notification.countDocuments(), 0);
+  assert.equal(await AuditLog.countDocuments({ action: 'INTERVENTION_CREATED' }), 0);
+  assert.equal(await Student.countDocuments({ 'interventions.0': { $exists: true } }), 0);
+}
+
+async function assertNoBulkAssignments() {
+  assert.equal(await Student.countDocuments({ id: { $in: [1, 2] }, assignedCounselorId: 2 }), 2);
+  assert.equal(await Notification.countDocuments(), 0);
+  assert.equal(await AuditLog.countDocuments({ action: 'STUDENT_ASSIGNMENT_UPDATED' }), 0);
+}
+
+test('bulk assignment skips unchanged students and summarizes additions and removals', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const response = await request(app).patch(bulkAssignmentPath).auth(token, { type: 'bearer' })
+    .send({ studentIds: [2, 3, 1], counselorId: 3 });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.data, { updated: [2, 1], unchanged: [3] });
+  const counselor = await User.findOne({ id: 3 });
+  assert.equal(await Student.countDocuments({ assignedCounselor: counselor._id, assignedCounselorId: 3 }), 3);
+  const notes = await Notification.find({ type: 'ASSIGNMENT' }).lean();
+  assert.equal(notes.length, 2);
+  assert.deepEqual(notes.find(({ recipient }) => recipient.equals(counselor._id)).data.studentIds, [2, 1]);
+  const previous = await User.findOne({ id: 2 });
+  assert.deepEqual(notes.find(({ recipient }) => recipient.equals(previous._id)).data.studentIds, [2, 1]);
+  assert.equal(await AuditLog.countDocuments({
+    action: 'STUDENT_ASSIGNMENT_UPDATED',
+    'metadata.previousCounselorId': 2,
+    'metadata.nextCounselorId': 3,
+  }), 2);
+
+  const unassign = await request(app).patch(bulkAssignmentPath).auth(token, { type: 'bearer' })
+    .send({ studentIds: [1, 2], counselorId: null });
+  assert.equal(unassign.status, 200);
+  assert.equal(await Student.countDocuments({ id: { $in: [1, 2] }, assignedCounselor: null, assignedCounselorId: null }), 2);
+});
+
+test('bulk intervention logs one record per student and one summary per other admin', async () => {
+  const actor = await User.findOne({ id: 1 });
+  const otherAdmin = await User.create({
+    id: 4, name: 'Other Admin', email: 'other@example.com', password: 'test-password', role: 'admin',
+  });
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const response = await request(app).post(bulkInterventionPath).auth(token, { type: 'bearer' })
+    .send({ studentIds: [1, 3], ...bulkNote });
+  assert.equal(response.status, 201);
+  assert.deepEqual(response.body.data.map(({ studentId }) => studentId), [1, 3]);
+  assert.equal(await Intervention.countDocuments({ createdBy: actor._id, note: bulkNote.note.trim() }), 2);
+  for (const intervention of await Intervention.find()) {
+    assert.equal(await Student.countDocuments({ id: intervention.studentId, interventions: intervention._id }), 1);
+  }
+  const notes = await Notification.find({ type: 'INTERVENTION' });
+  assert.equal(notes.length, 1);
+  assert.ok(notes[0].recipient.equals(otherAdmin._id));
+  assert.match(notes[0].message, /Admin Counselor logged a mentorship for 2 students/);
+  assert.equal(await AuditLog.countDocuments({ action: 'INTERVENTION_CREATED' }), 2);
+});
+
+test('bulk assignment denies counselors before writing', async () => {
+  const token = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const response = await request(app).patch(bulkAssignmentPath).auth(token, { type: 'bearer' })
+    .send({ studentIds: [1, 2], counselorId: 3 });
+  assert.equal(response.status, 403);
+  await assertNoBulkAssignments();
+});
+
+test('bulk intervention rejects a mixed counselor roster before writing', async () => {
+  const token = await login('rahul@sdas.com', TEST_COUNSELOR_PASSWORD);
+  const send = (studentIds) => request(app).post(bulkInterventionPath).auth(token, { type: 'bearer' })
+    .send({ studentIds, ...bulkNote });
+  assert.equal((await send([1, 3])).status, 403);
+  await assertNoBulkInterventions();
+  assert.equal((await send([1, 2])).status, 201);
+  assert.equal(await Notification.countDocuments({ type: 'INTERVENTION' }), 1);
+});
+
+test('bulk assignment rejects missing students and invalid destinations before writing', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const send = (payload) => request(app).patch(bulkAssignmentPath).auth(token, { type: 'bearer' }).send(payload);
+  const missing = await send({ studentIds: [1, 99, 98], counselorId: 3 });
+  assert.equal(missing.status, 404);
+  assert.match(missing.body.error, /99.*98/);
+  for (const counselorId of [1, 99]) {
+    assert.equal((await send({ studentIds: [1, 2], counselorId })).status, 404);
+  }
+  await assertNoBulkAssignments();
+});
+
+test('bulk intervention rejects missing students before writing', async () => {
+  const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+  const response = await request(app).post(bulkInterventionPath).auth(token, { type: 'bearer' })
+    .send({ studentIds: [1, 99], ...bulkNote });
+  assert.equal(response.status, 404);
+  await assertNoBulkInterventions();
+});
+
+for (const [method, path, payload] of [
+  ['patch', bulkAssignmentPath, { counselorId: 3 }],
+  ['post', bulkInterventionPath, bulkNote],
+]) {
+  test(`${path} requires authentication`, async () => {
+    assert.equal((await request(app)[method](path).send({ studentIds: [1], ...payload })).status, 401);
+  });
+
+  test(`${path} validates array size, uniqueness and integer IDs`, async () => {
+    const token = await login('admin@sdas.com', TEST_ADMIN_PASSWORD);
+    for (const studentIds of [[], Array.from({ length: 101 }, (_, i) => i + 1), [1, 1], [1, 2.5], [1, '2'], [0]]) {
+      const response = await request(app)[method](path).auth(token, { type: 'bearer' })
+        .send({ studentIds, ...payload });
+      assert.equal(response.status, 400, JSON.stringify(studentIds));
+    }
+    await assertNoBulkAssignments();
+    await assertNoBulkInterventions();
+  });
+}
