@@ -9,11 +9,13 @@ import { EmptyState } from '../../design/components/EmptyState.jsx';
 import { PageHeader } from '../../design/components/PageHeader.jsx';
 import { Spinner } from '../../design/components/Spinner.jsx';
 import { AddCounselorDialog } from './AddCounselorDialog.jsx';
+import { AssignmentPlanDialog } from './AssignmentPlanDialog.jsx';
 import { QuickAssign } from './QuickAssign.jsx';
 import styles from './CounselorsPage.module.css';
 
 export function CounselorsPage() {
   const [adding, setAdding] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const counselors = useQuery(counselorsQuery());
   const unassigned = useQuery(studentListQuery({ assignedCounselorId: 'none', sort: '-riskScore', limit: 100 }));
 
@@ -35,7 +37,14 @@ export function CounselorsPage() {
             'Every student has a counselor.'
           )
         }
-        actions={<Button onClick={() => setAdding(true)}>Add counselor</Button>}
+        actions={
+          <>
+            {unassignedTotal > 0 && counselors.data?.length > 0 && (
+              <Button variant="secondary" onClick={() => setPlanning(true)}>Suggest assignments</Button>
+            )}
+            <Button onClick={() => setAdding(true)}>Add counselor</Button>
+          </>
+        }
       />
 
       {counselors.isPending && <Spinner label="Loading counselors" />}
@@ -74,6 +83,7 @@ export function CounselorsPage() {
       </div>
 
       <AddCounselorDialog open={adding} onClose={() => setAdding(false)} />
+      {planning && <AssignmentPlanDialog onClose={() => setPlanning(false)} />}
     </>
   );
 }

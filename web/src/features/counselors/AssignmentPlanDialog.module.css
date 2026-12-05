@@ -1,0 +1,79 @@
+.intro,
+.notice {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.notice {
+  font-weight: 600;
+}
+
+.caseloads {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.caseloads th,
+.caseloads td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  text-align: start;
+}
+
+.caseloads thead th {
+  color: var(--color-text-subtle);
+  font-weight: 500;
+}
+
+.caseloads tbody th {
+  font-weight: 600;
+}
+
+.students {
+  display: grid;
+  max-height: 40vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border-block: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.students li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem);
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+}
+
+@media (max-width: 560px) {
+  .students li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+}
+
+.students li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
