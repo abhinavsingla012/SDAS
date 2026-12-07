@@ -210,7 +210,7 @@ Vite reads `VITE_API_BASE_URL` (default `/api/v1`) and `VITE_SOCKET_URL` (empty 
 | Symptom | Check |
 | --- | --- |
 | API exits before listening | Verify that MongoDB is running and that `MONGODB_URI` is reachable. The server waits for a database connection before opening its port. |
-| Landing page loads but API requests fail | Start the API in its own terminal. If you changed `PORT`, update both proxy targets in [the Vite config](web/vite.config.js). |
+| The sign-in page loads but API requests fail | Start the API in its own terminal. If you changed `PORT`, update both proxy targets in [the Vite config](web/vite.config.js). |
 | Demo admin login fails | Confirm the server points to the database you seeded. On an existing database, use its provisioned staff credentials. |
 | Counselor sees an empty roster | Sign in as an admin and assign a student to that counselor. Analytics follows the same roster scope. |
 | Login succeeds but a reload returns to sign-in | Check that the browser accepts and sends `sdas_refresh` to `/api/v1/auth/refresh`. Use localhost for development and HTTPS in deployment. Verify the proxy path, cookie policy, and allowed origin. |

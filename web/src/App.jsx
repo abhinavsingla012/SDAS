@@ -1,9 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import { Spinner } from './design/components/Spinner.jsx';
 import { RequireAuth } from './auth/RequireAuth.jsx';
 import { AppShell } from './layout/AppShell.jsx';
-import { LandingPage } from './features/landing/LandingPage.jsx';
 import { LoginPage } from './features/login/LoginPage.jsx';
 import { AccountPage } from './features/account/AccountPage.jsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.jsx';
@@ -20,7 +19,7 @@ const StudentDetailPage = lazy(() =>
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<LandingPage />} />
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
